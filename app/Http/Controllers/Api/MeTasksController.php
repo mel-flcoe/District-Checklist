@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\TaskInstance;
 use App\Models\User;
+use App\Services\Tasks\TaskQueryService;
+use App\Services\Tasks\UserAuthorization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,33 +16,17 @@ use Illuminate\Http\Request;
  */
 class MeTasksController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
-    {
+    public function __invoke(
+        Request $request,
+        TaskQueryService $tasks,
+        UserAuthorization $auth,
+    ): JsonResponse {
         /** @var User $user */
         $user = $request->attributes->get('dc_user') ?? $request->user();
 
-        // Stub payload shape for SPFx. Full filtering by role assignments / completion
-        // mode lands with the task-engine phase.
-        $tasks = TaskInstance::query()
-            ->with(['school:id,name,code'])
-            ->where('instance_status', 'open')
-            ->orderBy('due_date')
-            ->limit(50)
-            ->get()
-            ->map(fn (TaskInstance $instance) => [
-                'id' => $instance->id,
-                'title' => $instance->title_snapshot,
-                'due_date' => optional($instance->due_date)->toDateString(),
-                'period_key' => $instance->period_key,
-                'completion_mode' => $instance->completion_mode,
-                'origin' => $instance->origin,
-                'status' => $instance->instance_status,
-                'school' => $instance->school ? [
-                    'id' => $instance->school->id,
-                    'name' => $instance->school->name,
-                    'code' => $instance->school->code,
-                ] : null,
-            ]);
+        $payload = $tasks->myCompletableTasks($user)
+            ->map(fn (TaskInstance $instance) => $tasks->serializeForUser($instance, $user))
+            ->values();
 
         return response()->json([
             'user' => [
@@ -48,11 +34,13 @@ class MeTasksController extends Controller
                 'email' => $user->email,
                 'display_name' => $user->display_name,
                 'is_district_admin' => $user->is_district_admin,
+                'capabilities' => $auth->capabilities($user),
             ],
-            'tasks' => $tasks,
+            'tasks' => $payload,
             'meta' => [
                 'contract' => 'GET /api/me/tasks',
-                'note' => 'Scaffold stub — filter to the caller\'s assigned open tasks in the task-engine phase.',
+                'timezone' => 'America/New_York',
+                'due_soon_days' => 7,
             ],
         ]);
     }

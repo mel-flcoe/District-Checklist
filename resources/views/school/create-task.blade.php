@@ -1,0 +1,73 @@
+@extends('layouts.app')
+
+@section('title', 'Create school task — '.$branding->organizationName())
+
+@section('content')
+    <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">Create school task</h1>
+    <p class="muted" style="max-width:40rem;line-height:1.5;">
+        School-origin tasks apply to your selected school. You cannot edit or delete district-origin checklist items.
+    </p>
+
+    @if ($errors->any())
+        <ul class="error-list">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    @endif
+
+    <form class="dc-form" method="post" action="{{ route('school.tasks.store') }}">
+        @csrf
+
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" maxlength="200" value="{{ old('title') }}" required>
+
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3">{{ old('description') }}</textarea>
+
+        <label for="created_at_school_id">School</label>
+        <select id="created_at_school_id" name="created_at_school_id" required>
+            @foreach ($schools as $school)
+                <option value="{{ $school->id }}" @selected((int) old('created_at_school_id') === (int) $school->id)>
+                    {{ $school->name }}
+                </option>
+            @endforeach
+        </select>
+
+        <label for="target_role_id">Target role</label>
+        <select id="target_role_id" name="target_role_id" required>
+            @foreach ($roles as $role)
+                <option value="{{ $role->id }}" @selected((int) old('target_role_id') === (int) $role->id)>
+                    {{ $role->name }} ({{ $role->scope }})
+                </option>
+            @endforeach
+        </select>
+
+        <label for="completion_mode">Completion mode</label>
+        <select id="completion_mode" name="completion_mode" required>
+            <option value="school" @selected(old('completion_mode', 'school') === 'school')>School — one completion clears for the school</option>
+            <option value="individual" @selected(old('completion_mode') === 'individual')>Individual — each assignee must complete</option>
+        </select>
+
+        <label for="anchor_due_date">Due date (must be future)</label>
+        <input id="anchor_due_date" name="anchor_due_date" type="date" value="{{ old('anchor_due_date') }}" required>
+
+        <label for="recurrence">Recurrence (fixed calendar)</label>
+        <select id="recurrence" name="recurrence" required>
+            <option value="none" @selected(old('recurrence', 'none') === 'none')>None</option>
+            <option value="monthly" @selected(old('recurrence') === 'monthly')>Monthly</option>
+            <option value="yearly" @selected(old('recurrence') === 'yearly')>Yearly</option>
+        </select>
+
+        <label for="recurrence_end_date">Recurrence end (optional)</label>
+        <input id="recurrence_end_date" name="recurrence_end_date" type="date" value="{{ old('recurrence_end_date') }}">
+
+        <label for="horizon_months">Materialize horizon (months)</label>
+        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', 3) }}">
+
+        <div class="actions">
+            <button class="dc-btn" type="submit">Create task</button>
+            <a class="dc-btn secondary" href="{{ route('school.my-tasks') }}">Cancel</a>
+        </div>
+    </form>
+@endsection

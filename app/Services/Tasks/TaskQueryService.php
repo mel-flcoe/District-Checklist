@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Services\Tasks;
+
+use App\Models\TaskInstance;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * Resolves open / assigned tasks for school UX and GET /api/me/tasks.
+ */
+class TaskQueryService
+{
+    public function __construct(
+        private UserAuthorization $auth,
+        private TaskCompletionService $completions,
+    ) {}
+
+    /**
+     * Open instances the user may complete and still needs to act on.
+     *
+     * @return Collection<int, TaskInstance>
+     */
+    public function myCompletableTasks(User $user): Collection
+    {
+        if ($user->is_disabled) {
+            return collect();
+        }
+
+        $assignments = $this->auth->activeAssignments($user);
+        if ($assignments->isEmpty() && ! $user->is_district_admin) {
+            return collect();
+        }
+
+        $roleSchoolPairs = [];
+        $districtRoleIds = [];
+
+        foreach ($assignments as $assignment) {
+            $role = $assignment->role;
+            if (! $role || ! $role->can_complete_own) {
+                continue;
+            }
+
+            if ($role->scope === 'district') {
+                $districtRoleIds[] = (int) $role->id;
+            } elseif ($assignment->school_id !== null) {
+                $roleSchoolPairs[] = [
+                    'role_id' => (int) $role->id,
+                    'school_id' => (int) $assignment->school_id,
+                ];
+            }
+        }
+
+        if ($roleSchoolPairs === [] && $districtRoleIds === []) {
+            return collect();
+        }
+
+        $query = TaskInstance::query()
+            ->with(['school', 'targetRole', 'completions'])
+            ->where('instance_status', 'open')
+            ->where(function ($q) use ($roleSchoolPairs, $districtRoleIds): void {
+                foreach ($roleSchoolPairs as $pair) {
+                    $q->orWhere(function ($inner) use ($pair): void {
+                        $inner->where('target_role_id', $pair['role_id'])
+                            ->where('school_id', $pair['school_id']);
+                    });
+                }
+
+                if ($districtRoleIds !== []) {
+                    $q->orWhereIn('target_role_id', array_unique($districtRoleIds));
+                }
+            })
+            ->orderBy('due_date')
+            ->orderBy('id');
+
+        return $query->get()->filter(function (TaskInstance $instance) use ($user) {
+            if (! $this->auth->canCompleteInstance($user, $instance)) {
+                return false;
+            }
+
+            if ($instance->completion_mode === 'school') {
+                return true;
+            }
+
+            $progress = $this->completions->individualProgress($instance, $user);
+
+            return ! $progress['done_for_user'];
+        })->values();
+    }
+
+    /**
+     * All instances for schools the user may view (status board).
+     *
+     * @return Collection<int, TaskInstance>
+     */
+    public function schoolStatusTasks(User $user, ?int $schoolId = null): Collection
+    {
+        if (! $this->auth->canViewSchoolStatus($user, $schoolId)) {
+            return collect();
+        }
+
+        $query = TaskInstance::query()
+            ->with(['school', 'targetRole', 'completions'])
+            ->whereIn('instance_status', ['open', 'completed'])
+            ->orderBy('due_date')
+            ->orderBy('id');
+
+        if ($user->is_district_admin) {
+            if ($schoolId !== null) {
+                $query->where('school_id', $schoolId);
+            }
+        } else {
+            $caps = $this->auth->capabilities($user);
+            $allowed = $caps['school_ids_view'];
+            if ($schoolId !== null) {
+                if (! in_array($schoolId, $allowed, true)) {
+                    return collect();
+                }
+                $query->where('school_id', $schoolId);
+            } else {
+                $query->whereIn('school_id', $allowed);
+            }
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * API / Blade payload row for a task instance.
+     *
+     * @return array<string, mixed>
+     */
+    public function serializeForUser(TaskInstance $instance, User $user): array
+    {
+        $display = TaskDisplayStatus::for($instance);
+        $progress = $instance->completion_mode === 'individual'
+            ? $this->completions->individualProgress($instance, $user)
+            : null;
+
+        return [
+            'id' => $instance->id,
+            'title' => $instance->title_snapshot,
+            'due_date' => optional($instance->due_date)->toDateString(),
+            'period_key' => $instance->period_key,
+            'completion_mode' => $instance->completion_mode,
+            'origin' => $instance->origin,
+            'status' => $instance->instance_status,
+            'display_status' => $display,
+            'is_past_due' => $display === TaskDisplayStatus::PAST_DUE,
+            'is_due_soon' => $display === TaskDisplayStatus::DUE_SOON,
+            'can_complete' => $this->auth->canCompleteInstance($user, $instance)
+                && ($progress === null || ! $progress['done_for_user']),
+            'can_edit' => $this->auth->canMutateInstance($user, $instance),
+            'progress' => $progress,
+            'school' => $instance->school ? [
+                'id' => $instance->school->id,
+                'name' => $instance->school->name,
+                'code' => $instance->school->code,
+            ] : null,
+            'target_role' => $instance->targetRole ? [
+                'id' => $instance->targetRole->id,
+                'name' => $instance->targetRole->name,
+            ] : null,
+        ];
+    }
+}

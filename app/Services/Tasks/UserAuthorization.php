@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Services\Tasks;
+
+use App\Models\TaskDefinition;
+use App\Models\TaskInstance;
+use App\Models\User;
+use App\Models\UserRoleAssignment;
+use Illuminate\Support\Collection;
+
+/**
+ * Session capabilities = District Admin ∪ union of active role flags / school scopes.
+ */
+class UserAuthorization
+{
+    /**
+     * @return array{
+     *     is_district_admin: bool,
+     *     can_complete_own: bool,
+     *     can_view_school_status: bool,
+     *     can_create_school_tasks: bool,
+     *     school_ids_complete: list<int>,
+     *     school_ids_view: list<int>,
+     *     school_ids_create: list<int>,
+     *     role_ids: list<int>
+     * }
+     */
+    public function capabilities(User $user): array
+    {
+        $assignments = $this->activeAssignments($user);
+
+        $canComplete = $user->is_district_admin;
+        $canView = $user->is_district_admin;
+        $canCreate = $user->is_district_admin;
+        $schoolIdsComplete = [];
+        $schoolIdsView = [];
+        $schoolIdsCreate = [];
+        $roleIds = [];
+
+        foreach ($assignments as $assignment) {
+            $role = $assignment->role;
+            if (! $role || ! $role->is_active) {
+                continue;
+            }
+
+            $roleIds[] = (int) $role->id;
+            $schoolId = $assignment->school_id !== null ? (int) $assignment->school_id : null;
+
+            if ($role->can_complete_own) {
+                $canComplete = true;
+                if ($schoolId !== null) {
+                    $schoolIdsComplete[] = $schoolId;
+                }
+            }
+
+            if ($role->can_view_school_status) {
+                $canView = true;
+                if ($schoolId !== null) {
+                    $schoolIdsView[] = $schoolId;
+                }
+            }
+
+            if ($role->can_create_school_tasks) {
+                $canCreate = true;
+                if ($schoolId !== null) {
+                    $schoolIdsCreate[] = $schoolId;
+                }
+            }
+        }
+
+        return [
+            'is_district_admin' => (bool) $user->is_district_admin,
+            'can_complete_own' => $canComplete,
+            'can_view_school_status' => $canView,
+            'can_create_school_tasks' => $canCreate,
+            'school_ids_complete' => array_values(array_unique($schoolIdsComplete)),
+            'school_ids_view' => array_values(array_unique($schoolIdsView)),
+            'school_ids_create' => array_values(array_unique($schoolIdsCreate)),
+            'role_ids' => array_values(array_unique($roleIds)),
+        ];
+    }
+
+    /**
+     * @return Collection<int, UserRoleAssignment>
+     */
+    public function activeAssignments(User $user): Collection
+    {
+        return $user->roleAssignments()
+            ->with('role')
+            ->where('is_active', true)
+            ->whereHas('role', fn ($q) => $q->where('is_active', true))
+            ->get();
+    }
+
+    public function canCompleteInstance(User $user, TaskInstance $instance): bool
+    {
+        if ($user->is_disabled) {
+            return false;
+        }
+
+        if ($user->is_district_admin) {
+            return true;
+        }
+
+        if ($instance->instance_status !== 'open') {
+            return false;
+        }
+
+        return $this->hasMatchingTargetAssignment($user, $instance, requireCompleteOwn: true);
+    }
+
+    public function canViewSchoolStatus(User $user, ?int $schoolId = null): bool
+    {
+        if ($user->is_district_admin) {
+            return true;
+        }
+
+        $caps = $this->capabilities($user);
+        if (! $caps['can_view_school_status']) {
+            return false;
+        }
+
+        if ($schoolId === null) {
+            return $caps['school_ids_view'] !== [];
+        }
+
+        return in_array($schoolId, $caps['school_ids_view'], true);
+    }
+
+    public function canCreateSchoolTasks(User $user, int $schoolId): bool
+    {
+        if ($user->is_district_admin) {
+            return true;
+        }
+
+        $caps = $this->capabilities($user);
+
+        return $caps['can_create_school_tasks']
+            && in_array($schoolId, $caps['school_ids_create'], true);
+    }
+
+    /**
+     * School creators may edit/delete school-origin only; never district-origin.
+     */
+    public function canMutateDefinition(User $user, TaskDefinition $definition): bool
+    {
+        if ($user->is_district_admin) {
+            return true;
+        }
+
+        if ($definition->origin === 'district') {
+            return false;
+        }
+
+        $schoolId = $definition->created_at_school_id;
+        if ($schoolId === null) {
+            return false;
+        }
+
+        return $this->canCreateSchoolTasks($user, (int) $schoolId);
+    }
+
+    public function canMutateInstance(User $user, TaskInstance $instance): bool
+    {
+        if ($user->is_district_admin) {
+            return true;
+        }
+
+        if ($instance->origin === 'district') {
+            return false;
+        }
+
+        return $this->canCreateSchoolTasks($user, (int) $instance->school_id);
+    }
+
+    /**
+     * Active assignment matching the instance target role at the instance school
+     * (or district-scoped role with no school_id).
+     */
+    public function hasMatchingTargetAssignment(
+        User $user,
+        TaskInstance $instance,
+        bool $requireCompleteOwn = false,
+    ): bool {
+        foreach ($this->activeAssignments($user) as $assignment) {
+            $role = $assignment->role;
+            if (! $role || (int) $role->id !== (int) $instance->target_role_id) {
+                continue;
+            }
+
+            if ($requireCompleteOwn && ! $role->can_complete_own) {
+                continue;
+            }
+
+            if ($role->scope === 'district') {
+                if ($assignment->school_id === null) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if ((int) $assignment->school_id === (int) $instance->school_id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
