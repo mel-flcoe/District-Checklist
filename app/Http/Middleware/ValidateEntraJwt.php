@@ -3,23 +3,27 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\EntraJwtVerifier;
 use App\Services\EntraOidcClient;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use UnexpectedValueException;
 
 /**
- * Skeleton Bearer JWT validation for SharePoint Option B (SPFx → PHP API).
+ * Bearer JWT validation for SharePoint Option B (SPFx → PHP API).
  *
- * Production checklist (see README):
- * - Verify signature against Entra JWKS (AZURE_AD_JWKS_URI)
+ * - Verify signature against Entra JWKS (AZURE_AD_JWKS_URI) — no client secret required
  * - Enforce iss, aud, tid/tenant, exp, nbf
  * - Map identity by email / preferred_username / upn only (no oid storage)
  * - Never trust a client-supplied user id
  */
 class ValidateEntraJwt
 {
-    public function __construct(private EntraOidcClient $entra) {}
+    public function __construct(
+        private EntraOidcClient $entra,
+        private EntraJwtVerifier $verifier,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -32,27 +36,14 @@ class ValidateEntraJwt
         }
 
         $jwt = $matches[1];
-        $claims = $this->entra->decodeJwtPayload($jwt);
 
-        if ($claims === []) {
+        try {
+            $claims = $this->verifier->verify($jwt);
+        } catch (UnexpectedValueException $e) {
             return response()->json([
                 'error' => 'unauthorized',
-                'message' => 'Malformed JWT.',
+                'message' => $e->getMessage(),
             ], 401);
-        }
-
-        if (! config('entra.api.allow_unverified_jwt')) {
-            // Scaffold: cryptographic JWKS verification not wired yet.
-            // Reject by default so local/dev must opt in with AZURE_AD_ALLOW_UNVERIFIED_JWT=true
-            // or replace this branch with full JWKS validation before go-live.
-            $verified = $this->verifyClaimsSkeleton($claims);
-            if (! $verified) {
-                return response()->json([
-                    'error' => 'unauthorized',
-                    'message' => 'JWT verification failed or is not fully configured. '
-                        .'Complete JWKS validation before production; for local stubs set AZURE_AD_ALLOW_UNVERIFIED_JWT=true.',
-                ], 401);
-            }
         }
 
         $email = $this->entra->emailFromClaims($claims);
@@ -76,49 +67,5 @@ class ValidateEntraJwt
         auth()->setUser($user);
 
         return $next($request);
-    }
-
-    /**
-     * Lightweight claim checks only (not a substitute for JWKS signature verify).
-     *
-     * @param  array<string, mixed>  $claims
-     */
-    private function verifyClaimsSkeleton(array $claims): bool
-    {
-        $audience = config('entra.api.audience');
-        $issuer = config('entra.api.issuer');
-        $tenantId = config('entra.tenant_id');
-
-        if (! $audience || ! $issuer || ! $tenantId) {
-            return false;
-        }
-
-        $tokenAud = $claims['aud'] ?? null;
-        $audOk = is_string($tokenAud)
-            ? hash_equals($audience, $tokenAud)
-            : (is_array($tokenAud) && in_array($audience, $tokenAud, true));
-
-        if (! $audOk) {
-            return false;
-        }
-
-        if (($claims['iss'] ?? null) !== $issuer) {
-            return false;
-        }
-
-        if (isset($claims['tid']) && $claims['tid'] !== $tenantId) {
-            return false;
-        }
-
-        $now = time();
-        if (isset($claims['exp']) && (int) $claims['exp'] < $now) {
-            return false;
-        }
-        if (isset($claims['nbf']) && (int) $claims['nbf'] > $now + 60) {
-            return false;
-        }
-
-        // Signature not verified here — wire firebase/php-jwt or similar + JWKS next.
-        return false;
     }
 }

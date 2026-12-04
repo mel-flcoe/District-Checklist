@@ -1,0 +1,128 @@
+@import '~@fluentui/react/dist/sass/References.scss';
+
+.myTasks {
+  --dc-ink: #1a2332;
+  --dc-muted: #5a6577;
+  --dc-accent: #0b5f8a;
+  --dc-surface: #f3f6f9;
+  --dc-border: #d5dde6;
+  --dc-danger: #9b1c1c;
+  --dc-warn: #92400e;
+  color: var(--dc-ink);
+  font-family: "Segoe UI", "Source Sans 3", sans-serif;
+  background:
+    radial-gradient(900px 320px at 0% 0%, #d9eaf4 0%, transparent 55%),
+    var(--dc-surface);
+  border: 1px solid var(--dc-border);
+  border-radius: 8px;
+  padding: 1rem 1.1rem 1.25rem;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--dc-muted);
+  font-size: 0.9rem;
+}
+
+.status {
+  margin: 0.5rem 0 0;
+  color: var(--dc-muted);
+  font-size: 0.9rem;
+}
+
+.error {
+  margin: 0.75rem 0 0;
+  color: var(--dc-danger);
+  font-weight: 600;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  margin-top: 0.75rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--dc-border);
+  border-radius: 8px;
+  overflow: hidden;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--dc-border);
+    vertical-align: top;
+    font-size: 0.95rem;
+  }
+
+  th {
+    background: rgba(11, 95, 138, 0.08);
+    font-weight: 700;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.rowPastDue td {
+  background: rgba(155, 28, 28, 0.06);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.badgePastDue {
+  color: #fff;
+  background: var(--dc-danger);
+  border-color: var(--dc-danger);
+}
+
+.badgeDueSoon {
+  color: var(--dc-warn);
+  background: #fef3c7;
+  border-color: #f6d889;
+}
+
+.badgePending {
+  color: var(--dc-muted);
+  background: #eef2f6;
+  border-color: var(--dc-border);
+}
+
+.badgeOther {
+  color: var(--dc-muted);
+  background: #f3f4f6;
+  border-color: var(--dc-border);
+}
+
+.teams {
+  font-family: "Segoe UI", sans-serif;
+}

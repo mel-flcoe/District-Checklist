@@ -1,0 +1,23 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "district-checklist-spfx",
+    "environment": "spo",
+    "packageManager": "npm",
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "useHeft": false,
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "MyTasks",
+    "componentDescription": "Signed-in user's District Checklist tasks",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.23.5",
+    "sdksVersions": {},
+    "version": "1.21.1",
+    "libraryName": "district-checklist-spfx",
+    "libraryId": "8d605608-9c56-4554-94bc-e6673f36f653",
+    "solutionShortDescription": "district-checklist-spfx description"
+  }
+}

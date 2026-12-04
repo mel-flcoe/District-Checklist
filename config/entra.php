@@ -52,9 +52,9 @@ return [
                 : null
         ),
         /*
-        | When true, middleware only checks Bearer presence + JWT shape and
-        | extracts claims without cryptographic verification. Keep false in
-        | production; enable only for local stubbing without Entra.
+        | When true, middleware skips JWKS cryptographic verification and
+        | audience/issuer checks (local stub / PHPUnit only). Keep false in
+        | production — EntraJwtVerifier verifies RS256 against JWKS.
         */
         'allow_unverified_jwt' => (bool) env('AZURE_AD_ALLOW_UNVERIFIED_JWT', false),
     ],

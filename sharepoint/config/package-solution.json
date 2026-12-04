@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "district-checklist-spfx-client-side-solution",
+    "id": "8d605608-9c56-4554-94bc-e6673f36f653",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "developer": {
+      "name": "FLCOE",
+      "websiteUrl": "https://flcoe.org",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.21.1"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "District Checklist My Tasks web part (Option B)"
+      },
+      "longDescription": {
+        "default": "SPFx web part that acquires an Entra token and calls Laravel GET /api/me/tasks for the signed-in user."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "District Checklist My Tasks Web Part",
+        "description": "Activates the My District Checklist tasks web part.",
+        "id": "e891d664-34c5-4628-abef-bc146c901a05",
+        "version": "1.0.0.0"
+      }
+    ],
+    "webApiPermissionRequests": [
+      {
+        "resource": "District Checklist API",
+        "scope": "access_as_user"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/district-checklist-spfx.sppkg"
+  }
+}
