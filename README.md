@@ -61,9 +61,11 @@ With `MAIL_MAILER=log`, the message (including logo URL) is written to `storage/
 | `AZURE_AD_CLIENT_SECRET` | Confidential client secret (**vault/env only**) |
 | `AZURE_AD_REDIRECT_URI` | Must match Entra redirect URI (`/auth/entra/callback`) |
 | `AZURE_AD_SCOPES` | Default: `openid profile email offline_access` |
-| `AZURE_AD_API_AUDIENCE` | Expected `aud` for SPFx Bearer tokens |
-| `AZURE_AD_ISSUER` / `AZURE_AD_JWKS_URI` | Optional overrides for JWT validation |
-| `AZURE_AD_ALLOW_UNVERIFIED_JWT` | **Local stub only** — skips JWKS crypto verify |
+| `AZURE_AD_API_AUDIENCE` | Expected `aud` for SPFx Bearer tokens (Application ID URI or API client ID) |
+| `AZURE_AD_ISSUER` / `AZURE_AD_JWKS_URI` | Optional overrides for JWT validation (defaults from tenant) |
+| `AZURE_AD_ALLOW_UNVERIFIED_JWT` | **Local stub / tests only** — skips JWKS crypto verify |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated SharePoint / workbench origins for `/api/*` |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | Optional regex patterns for CORS origins |
 
 Never commit `.env` or real client secrets.
 
@@ -145,24 +147,25 @@ Protected by `auth` + `district.admin` middleware (`dc_user.is_district_admin`).
 
 Task create/update goes through `TaskDefinitionService` (materializes instances).
 
-## SharePoint Option B — `GET /api/me/tasks`
+## SharePoint Option B — SPFx + `GET /api/me/tasks`
 
-SPFx acquires an Entra token for this API's audience and calls:
+The SPFx package lives in **`sharepoint/`** (same repo). The web part acquires an Entra token via `AadHttpClient` and calls:
 
 ```http
 GET /api/me/tasks
 Authorization: Bearer <access_token>
 ```
 
-Middleware: `App\Http\Middleware\ValidateEntraJwt`
+Middleware: `App\Http\Middleware\ValidateEntraJwt` → `App\Services\EntraJwtVerifier`
 
 ### JWT / policy notes
 
-- Validate **signature** against Entra JWKS (`AZURE_AD_JWKS_URI`) before production. The scaffold checks `aud` / `iss` / `tid` / `exp` shape but **does not yet verify the signature**; it rejects unless `AZURE_AD_ALLOW_UNVERIFIED_JWT=true` (local only) or JWKS verification is completed.
-- Enforce tenant, audience, expiry; map identity by **email / preferred_username / upn** only.
+- **Production path:** RS256 signature verified against tenant JWKS (`AZURE_AD_JWKS_URI`) using `firebase/php-jwt` — **no client secret** required for verification.
+- Enforce **audience**, **issuer** (v2.0 and `sts.windows.net/{tenant}/` accepted), **tenant (`tid`)**, **exp/nbf**; map identity by **email / preferred_username / upn** only.
 - **Never** trust a client-supplied user id; bind to `dc_user` the same way as web SSO.
-- Returns the caller’s **assigned open** tasks with the same rules as My tasks (`display_status`, `can_complete`, progress for individual mode).
-- CORS: allowlist the SharePoint / SPFx origin only when the browser calls this API directly.
+- Returns the caller’s **assigned open** tasks with the same rules as My tasks (`display_status`, due-soon ≤7 days, past-due styling).
+- `AZURE_AD_ALLOW_UNVERIFIED_JWT=true` is for local stubs / PHPUnit only — never in production.
+- CORS: set `CORS_ALLOWED_ORIGINS` to the flcoe.org SharePoint host(s) and local workbench (`https://localhost:4321`).
 
 Response shape:
 
@@ -173,6 +176,52 @@ Response shape:
   "meta": { "contract": "GET /api/me/tasks", "timezone": "America/New_York", "due_soon_days": 7 }
 }
 ```
+
+### Entra app registration (flcoe.org tenant)
+
+Use **two** app registrations (or one API + one SPFx client):
+
+1. **District Checklist API** (Laravel)
+   - Expose an Application ID URI, e.g. `api://{api-client-id}`.
+   - Add a delegated scope such as `access_as_user` (“Access District Checklist as the signed-in user”).
+   - Set `AZURE_AD_API_AUDIENCE` to that Application ID URI (or the API client ID if that is what tokens use for `aud`).
+   - Keep web SSO (`AZURE_AD_CLIENT_ID` / secret) configured for the Blade app as usual.
+2. **SharePoint / SPFx client**
+   - The SPFx solution requests `webApiPermissionRequests` for resource **District Checklist API** / scope **access_as_user** (see `sharepoint/config/package-solution.json`).
+   - After deploying the `.sppkg`, a SharePoint admin must **approve** the API permission in the SharePoint admin center (API access).
+
+Optional: reuse one registration for web + API if your tenant policy allows; still expose an API scope and set audience accordingly.
+
+### CORS
+
+```env
+CORS_ALLOWED_ORIGINS=https://flcoe.sharepoint.com,https://localhost:4321
+# Optional patterns, e.g. #^https://.*\.sharepoint\.com$#
+CORS_ALLOWED_ORIGIN_PATTERNS=
+```
+
+### Deploy SPFx to the flcoe.org tenant
+
+Requirements: Node **22.x** (see `sharepoint/package.json` engines), gulp toolchain.
+
+```bash
+cd sharepoint
+npm install
+npm run build          # gulp bundle
+npm run build:ship     # gulp bundle --ship && gulp package-solution --ship
+```
+
+Artifact (from the SPFx project root): `sharepoint/solution/district-checklist-spfx.sppkg` → repo path `sharepoint/sharepoint/solution/district-checklist-spfx.sppkg`.
+
+1. Upload the `.sppkg` to the tenant **App Catalog**.
+2. Enable the app / deploy for the organization (tenant-scoped; `skipFeatureDeployment: true`).
+3. Approve **District Checklist API** → `access_as_user` under SharePoint admin → API access.
+4. Add the **My District Checklist tasks** web part to a page.
+5. Edit web part properties:
+   - **API base URL** — Laravel origin, e.g. `https://checklist.flcoe.org` (no trailing slash)
+   - **API resource** — Application ID URI, e.g. `api://{api-client-id}`
+
+More detail: [`sharepoint/README.md`](sharepoint/README.md).
 
 ## Database (`dc_*`)
 
@@ -209,8 +258,11 @@ Seed roles: Completer, School Viewer, School Task Creator, District Finance + on
 | `app/Services/Notifications/*` | Digest assembler + send + buckets |
 | `app/Mail/ReminderDigestMail.php` | Branded daily digest (logo) |
 | `app/Mail/Transport/MicrosoftGraphTransport.php` | Graph `sendMail` transport |
-| `app/Http/Middleware/ValidateEntraJwt.php` | Bearer JWT skeleton |
+| `app/Http/Middleware/ValidateEntraJwt.php` | Bearer JWT gate (JWKS) |
+| `app/Services/EntraJwtVerifier.php` | RS256 verify via Entra JWKS |
 | `app/Services/EntraOidcClient.php` | Authorize URL + code exchange |
+| `config/cors.php` | SharePoint origin allowlist for `/api/*` |
+| `sharepoint/` | SPFx My Tasks web part (Option B) |
 | `app/Services/Branding.php` | Logo URL resolution |
 | `config/entra.php` / `config/branding.php` | Env-backed config |
 | `database/migrations/2026_03_01_*` | `dc_*` schema |
@@ -223,6 +275,6 @@ Seed roles: Completer, School Viewer, School Task Creator, District Finance + on
 - Logo from `Branding` / `dc_setting.logo_path` in `emails/reminder-digest`.
 - Disabled users and already-completed (for that person) tasks are excluded.
 
-## Still out of scope
+## SharePoint package location
 
-The SPFx web part package.
+SPFx source is under `sharepoint/` in this repository (not a sibling package) so API contract and embed UI version together.

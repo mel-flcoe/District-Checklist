@@ -8,8 +8,7 @@ use RuntimeException;
 
 /**
  * Minimal confidential-client OIDC helper for Entra authorization code flow.
- * Token exchange is implemented; JWKS signature verification for API tokens
- * is stubbed in ValidateEntraJwt until production hardening.
+ * API Bearer tokens are verified via EntraJwtVerifier (tenant JWKS, no secrets).
  */
 class EntraOidcClient
 {
