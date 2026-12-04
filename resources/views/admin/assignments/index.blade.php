@@ -1,0 +1,52 @@
+@extends('layouts.app')
+
+@section('title', 'Role assignments — Admin')
+
+@section('content')
+    @include('admin.partials.nav')
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">Role assignments</h1>
+        <a class="dc-btn" href="{{ route('admin.assignments.create') }}">Assign role</a>
+    </div>
+
+    <table class="dc-table" style="margin-top:1.25rem;">
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>School</th>
+                <th>Active</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($assignments as $assignment)
+                <tr>
+                    <td>
+                        <strong>{{ $assignment->user?->display_name }}</strong>
+                        <div class="muted" style="font-size:0.85rem;">{{ $assignment->user?->email }}</div>
+                    </td>
+                    <td>{{ $assignment->role?->name }} ({{ $assignment->role?->scope }})</td>
+                    <td>{{ $assignment->school?->name ?? '—' }}</td>
+                    <td>{{ $assignment->is_active ? 'Yes' : 'No' }}</td>
+                    <td style="white-space:nowrap;">
+                        <a class="dc-link" href="{{ route('admin.assignments.edit', $assignment) }}">Edit</a>
+                        @if ($assignment->is_active)
+                            ·
+                            <form method="post" action="{{ route('admin.assignments.destroy', $assignment) }}" style="display:inline;">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
+                            </form>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5" class="muted">No assignments yet.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+@endsection

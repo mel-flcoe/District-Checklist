@@ -19,6 +19,9 @@
         <p style="margin-top:1.25rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
             <a class="dc-btn" href="{{ route('school.my-tasks') }}">My tasks</a>
             <a class="dc-btn secondary" href="{{ route('school.status') }}">School status</a>
+            @if (auth()->user()->is_district_admin)
+                <a class="dc-btn secondary" href="{{ route('admin.dashboard') }}">Admin dashboard</a>
+            @endif
         </p>
     @else
         <p>

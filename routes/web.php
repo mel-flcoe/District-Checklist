@@ -1,5 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\BrandingController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SchoolController;
+use App\Http\Controllers\Admin\SchoolReportController;
+use App\Http\Controllers\Admin\TaskDefinitionController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserRoleAssignmentController;
 use App\Http\Controllers\Auth\EntraOidcController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\School\MyTasksController;
@@ -29,4 +37,24 @@ Route::middleware('auth')->prefix('school')->name('school.')->group(function () 
 
     Route::get('/tasks/create', [SchoolTaskController::class, 'create'])->name('tasks.create');
     Route::post('/tasks', [SchoolTaskController::class, 'store'])->name('tasks.store');
+});
+
+Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', DashboardController::class)->name('dashboard');
+
+    Route::resource('schools', SchoolController::class)->except(['show']);
+    Route::get('/schools/{school}/print', SchoolReportController::class)->name('schools.print');
+
+    Route::resource('tasks', TaskDefinitionController::class)
+        ->except(['show'])
+        ->parameters(['tasks' => 'task']);
+
+    Route::resource('users', UserController::class)->except(['show']);
+    Route::resource('roles', RoleController::class)->except(['show']);
+    Route::resource('assignments', UserRoleAssignmentController::class)
+        ->except(['show'])
+        ->parameters(['assignments' => 'assignment']);
+
+    Route::get('/branding', [BrandingController::class, 'edit'])->name('branding.edit');
+    Route::put('/branding', [BrandingController::class, 'update'])->name('branding.update');
 });

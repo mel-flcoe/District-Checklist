@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'entra.jwt' => \App\Http\Middleware\ValidateEntraJwt::class,
+            'district.admin' => \App\Http\Middleware\EnsureDistrictAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

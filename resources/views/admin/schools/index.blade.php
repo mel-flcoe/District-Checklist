@@ -1,0 +1,47 @@
+@extends('layouts.app')
+
+@section('title', 'Schools — Admin')
+
+@section('content')
+    @include('admin.partials.nav')
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">Schools</h1>
+        <a class="dc-btn" href="{{ route('admin.schools.create') }}">Add school</a>
+    </div>
+
+    <table class="dc-table" style="margin-top:1.25rem;">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Code</th>
+                <th>Sort</th>
+                <th>Active</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($schools as $school)
+                <tr>
+                    <td><strong>{{ $school->name }}</strong></td>
+                    <td>{{ $school->code ?: '—' }}</td>
+                    <td>{{ $school->sort_order ?? '—' }}</td>
+                    <td>{{ $school->is_active ? 'Yes' : 'No' }}</td>
+                    <td style="white-space:nowrap;">
+                        <a class="dc-link" href="{{ route('admin.schools.edit', $school) }}">Edit</a>
+                        ·
+                        <a class="dc-link" href="{{ route('admin.schools.print', $school) }}">Print</a>
+                        @if ($school->is_active)
+                            ·
+                            <form method="post" action="{{ route('admin.schools.destroy', $school) }}" style="display:inline;">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
+                            </form>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+@endsection
