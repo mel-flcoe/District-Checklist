@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers\School;
+
+use App\Http\Controllers\Controller;
+use App\Models\TaskInstance;
+use App\Services\Branding;
+use App\Services\Tasks\TaskCompletionService;
+use App\Services\Tasks\TaskQueryService;
+use App\Services\Tasks\UserAuthorization;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class MyTasksController extends Controller
+{
+    public function index(
+        Branding $branding,
+        TaskQueryService $tasks,
+        UserAuthorization $auth,
+    ): View {
+        $user = auth()->user();
+        $rows = $tasks->myCompletableTasks($user)
+            ->map(fn (TaskInstance $instance) => $tasks->serializeForUser($instance, $user));
+
+        return view('school.my-tasks', [
+            'branding' => $branding,
+            'tasks' => $rows,
+            'capabilities' => $auth->capabilities($user),
+        ]);
+    }
+
+    public function complete(
+        Request $request,
+        TaskInstance $taskInstance,
+        TaskCompletionService $completions,
+    ): RedirectResponse {
+        $request->validate([
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $completions->complete($taskInstance, $request->user(), $request->input('notes'));
+
+        return redirect()
+            ->route('school.my-tasks')
+            ->with('status', 'Task marked complete.');
+    }
+}
