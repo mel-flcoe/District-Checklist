@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+/**
+ * App system of record for people. Bound to Entra SSO by email only —
+ * this table intentionally has no Entra object ID column.
+ *
+ * @property int $id
+ * @property string $first_name
+ * @property string $last_name
+ * @property string $email
+ * @property string $display_name
+ * @property bool $is_disabled
+ * @property bool $is_district_admin
+ */
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    protected $table = 'dc_user';
+
+    protected $fillable = [
+        'first_name',
+        'last_name',
+        'email',
+        'display_name',
+        'is_disabled',
+        'is_district_admin',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_disabled' => 'boolean',
+            'is_district_admin' => 'boolean',
+        ];
+    }
+
+    /**
+     * SSO-only accounts have no local password.
+     */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
+
+    public function roleAssignments(): HasMany
+    {
+        return $this->hasMany(UserRoleAssignment::class, 'user_id');
+    }
+
+    public function notificationLogs(): HasMany
+    {
+        return $this->hasMany(NotificationLog::class, 'user_id');
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_disabled', false);
+    }
+
+    /**
+     * Resolve a signed-in principal by normalized email (OIDC email or email-shaped UPN).
+     */
+    public static function findActiveByEmail(string $email): ?self
+    {
+        $normalized = strtolower(trim($email));
+
+        return static::query()
+            ->where('email', $normalized)
+            ->where('is_disabled', false)
+            ->first();
+    }
+}
