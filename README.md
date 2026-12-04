@@ -10,6 +10,14 @@ The app is the **system of record** for users and schools. **`dc_user` does not 
 - Composer 2
 - MySQL 8+ or MariaDB 10.6+ (SQLite works for local scaffold smoke tests)
 - Node.js (optional; Vite assets not required for the Blade scaffold)
+- **Production hosting:** Apache 2.4 + PHP-FPM (see [Apache deploy](docs/apache-deploy.md))
+
+## Production (Apache)
+
+Host on **Apache** with document root → `public/`, TLS, Entra / DB / mail / branding / CORS env, storage permissions, and cron for `schedule:run` (materialize + digests in **America/New_York**).
+
+- Guide: [`docs/apache-deploy.md`](docs/apache-deploy.md)
+- Sample vhost + crontab: [`deploy/apache/`](deploy/apache/)
 
 ## Quick start (local)
 

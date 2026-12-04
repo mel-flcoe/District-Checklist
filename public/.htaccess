@@ -1,3 +1,7 @@
+# Laravel front controller for Apache (DocumentRoot = this directory).
+# Requires AllowOverride (see deploy/apache/district-checklist.conf).
+# PHP-FPM: if Authorization never reaches PHP, also set CGIPassAuth On in the vhost.
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
@@ -5,7 +9,7 @@
 
     RewriteEngine On
 
-    # Handle Authorization Header
+    # Handle Authorization Header (SPFx Bearer → /api/* and Entra flows)
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 

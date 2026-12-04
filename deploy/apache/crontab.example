@@ -1,0 +1,10 @@
+# District Checklist — system crontab fragment
+# Install for the PHP-FPM / web user (e.g. www-data), not root, unless policy requires it.
+#
+# Laravel schedule (routes/console.php) runs in America/New_York:
+#   dc:materialize-tasks      daily 05:15
+#   dc:send-reminder-digests  daily 07:00
+#
+# Invoke the scheduler every minute; do not hard-code Eastern times here.
+
+* * * * * cd /var/www/district-checklist && php artisan schedule:run >> /dev/null 2>&1
