@@ -49,6 +49,13 @@ With `MAIL_MAILER=log`, the message (including logo URL) is written to `storage/
 | `DB_*` | MySQL connection (`district_checklist` recommended) |
 | `BRANDING_LOGO_PATH` | Default logo under `public/` or absolute URL |
 | `BRANDING_LOGO_ALT` / `BRANDING_ORG_NAME` | Alt text and org display name |
+| `MAIL_MAILER` | `log` (local), `microsoft-graph`, or `smtp` |
+| `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` | Sender (Graph: must be a real mailbox) |
+| `MAIL_HOST` / `MAIL_PORT` / `MAIL_SCHEME` / `MAIL_USERNAME` / `MAIL_PASSWORD` | M365 SMTP when `MAIL_MAILER=smtp` |
+| `MICROSOFT_GRAPH_TENANT_ID` | Graph app tenant (falls back to `AZURE_AD_TENANT_ID`) |
+| `MICROSOFT_GRAPH_CLIENT_ID` | Graph app client ID (falls back to `AZURE_AD_CLIENT_ID`) |
+| `MICROSOFT_GRAPH_CLIENT_SECRET` | Graph client secret (**vault/env only**) |
+| `MICROSOFT_GRAPH_SAVE_TO_SENT_ITEMS` | Optional; default `false` |
 | `AZURE_AD_TENANT_ID` | Entra tenant GUID |
 | `AZURE_AD_CLIENT_ID` | App registration (web) client ID |
 | `AZURE_AD_CLIENT_SECRET` | Confidential client secret (**vault/env only**) |
@@ -59,6 +66,15 @@ With `MAIL_MAILER=log`, the message (including logo URL) is written to `storage/
 | `AZURE_AD_ALLOW_UNVERIFIED_JWT` | **Local stub only** — skips JWKS crypto verify |
 
 Never commit `.env` or real client secrets.
+
+### Mail delivery (Graph or SMTP)
+
+Prefer one of:
+
+1. **Microsoft Graph** — `MAIL_MAILER=microsoft-graph` plus `MICROSOFT_GRAPH_*` (or reuse `AZURE_AD_*`). App registration needs application permission **Mail.Send** with admin consent. `MAIL_FROM_ADDRESS` must be a user or shared mailbox the app can send as.
+2. **M365 SMTP** — `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.office365.com`, `MAIL_PORT=587`, `MAIL_SCHEME=tls`, plus mailbox username/password (or app password per district policy).
+
+Local/dev: keep `MAIL_MAILER=log` or `array` (tests).
 
 ## Entra SSO (web)
 
@@ -95,12 +111,17 @@ Services under `app/Services/Tasks/`:
 | `TaskCompletionService` | School mode = one completion clears instance; individual = per assignee |
 | `TaskQueryService` / `UserAuthorization` / `TaskDisplayStatus` | My tasks, school status, due soon (≤7 days), past due, origin edit rules |
 
-Artisan (schedule stub in `routes/console.php`):
+Artisan (scheduled in `routes/console.php`, America/New_York):
 
 ```bash
 php artisan dc:materialize-tasks
 php artisan dc:materialize-tasks --dry-run
+php artisan dc:send-reminder-digests
+php artisan dc:send-reminder-digests --dry-run
+php artisan dc:send-reminder-digests --date=2026-03-10
 ```
+
+System cron should call `php artisan schedule:run` every minute (materialize 05:15; digests 07:00 Eastern).
 
 School Blade routes (auth session, logo layout):
 
@@ -184,12 +205,24 @@ Seed roles: Completer, School Viewer, School Task Creator, District Finance + on
 | `app/Services/Admin/AdminDashboardService.php` | Tiles, status grid, print report |
 | `app/Services/Tasks/*` | Task engine |
 | `app/Console/Commands/MaterializeTaskInstancesCommand.php` | `dc:materialize-tasks` |
+| `app/Console/Commands/SendReminderDigestsCommand.php` | `dc:send-reminder-digests` |
+| `app/Services/Notifications/*` | Digest assembler + send + buckets |
+| `app/Mail/ReminderDigestMail.php` | Branded daily digest (logo) |
+| `app/Mail/Transport/MicrosoftGraphTransport.php` | Graph `sendMail` transport |
 | `app/Http/Middleware/ValidateEntraJwt.php` | Bearer JWT skeleton |
 | `app/Services/EntraOidcClient.php` | Authorize URL + code exchange |
 | `app/Services/Branding.php` | Logo URL resolution |
 | `config/entra.php` / `config/branding.php` | Env-backed config |
 | `database/migrations/2026_03_01_*` | `dc_*` schema |
 
+## Reminder email digests
+
+- **One email per person per day** (not one per task).
+- Incomplete assigned tasks: buckets **d7 / d3 / d1** (exactly 7 / 3 / 1 day before due) and **overdue** (every day after due until complete).
+- Dedupe via **`dc_notification_log`** unique on `(user_id, task_instance_id, reminder_bucket, digest_date)`.
+- Logo from `Branding` / `dc_setting.logo_path` in `emails/reminder-digest`.
+- Disabled users and already-completed (for that person) tasks are excluded.
+
 ## Still out of scope
 
-Digest scheduler polish and the SPFx web part package.
+The SPFx web part package.

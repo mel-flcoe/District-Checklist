@@ -9,10 +9,15 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 /*
-| Recurrence materializer — schedule via system cron: `* * * * * php artisan schedule:run`
-| Prefer early morning Eastern; adjust when digest polish lands.
+| Cron entrypoint: `* * * * * php artisan schedule:run`
+| Times are America/New_York (materialize early; digests after).
 */
 Schedule::command('dc:materialize-tasks')
     ->dailyAt('05:15')
+    ->timezone('America/New_York')
+    ->withoutOverlapping();
+
+Schedule::command('dc:send-reminder-digests')
+    ->dailyAt('07:00')
     ->timezone('America/New_York')
     ->withoutOverlapping();

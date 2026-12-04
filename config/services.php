@@ -46,4 +46,16 @@ return [
         'tenant' => env('AZURE_AD_TENANT_ID'),
     ],
 
+    /*
+    | Microsoft Graph sendMail — used when MAIL_MAILER=microsoft-graph.
+    | App registration needs application permission Mail.Send (admin consent).
+    | Sender mailbox is MAIL_FROM_ADDRESS (must be a real user/shared mailbox).
+    */
+    'microsoft_graph' => [
+        'tenant_id' => env('MICROSOFT_GRAPH_TENANT_ID', env('AZURE_AD_TENANT_ID')),
+        'client_id' => env('MICROSOFT_GRAPH_CLIENT_ID', env('AZURE_AD_CLIENT_ID')),
+        'client_secret' => env('MICROSOFT_GRAPH_CLIENT_SECRET', env('AZURE_AD_CLIENT_SECRET')),
+        'save_to_sent_items' => env('MICROSOFT_GRAPH_SAVE_TO_SENT_ITEMS', false),
+    ],
+
 ];

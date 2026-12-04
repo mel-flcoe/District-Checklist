@@ -79,6 +79,15 @@ return [
             'transport' => 'array',
         ],
 
+        /*
+        | Microsoft Graph sendMail (application permissions: Mail.Send).
+        | Prefer this or smtp.office365.com — set MAIL_MAILER accordingly.
+        | Credentials live in env only (see MICROSOFT_GRAPH_* / services.microsoft_graph).
+        */
+        'microsoft-graph' => [
+            'transport' => 'microsoft-graph',
+        ],
+
         'failover' => [
             'transport' => 'failover',
             'mailers' => [

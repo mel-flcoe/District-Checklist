@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\MicrosoftGraphTransport;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Mail::extend('microsoft-graph', function (array $config = []) {
+            $graph = config('services.microsoft_graph');
+
+            return new MicrosoftGraphTransport(
+                tenantId: (string) ($graph['tenant_id'] ?? ''),
+                clientId: (string) ($graph['client_id'] ?? ''),
+                clientSecret: (string) ($graph['client_secret'] ?? ''),
+                saveToSentItems: (bool) ($graph['save_to_sent_items'] ?? false),
+            );
+        });
     }
 }
