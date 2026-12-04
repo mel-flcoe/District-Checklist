@@ -16,6 +16,10 @@
         @if (auth()->user()->is_district_admin)
             <p style="color:#0b5f8a;font-weight:600;">District Admin privileges are active.</p>
         @endif
+        <p style="margin-top:1.25rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <a class="dc-btn" href="{{ route('school.my-tasks') }}">My tasks</a>
+            <a class="dc-btn secondary" href="{{ route('school.status') }}">School status</a>
+        </p>
     @else
         <p>
             <a class="dc-btn" href="{{ route('auth.entra.redirect') }}">Sign in with Microsoft</a>
@@ -26,7 +30,7 @@
         <h2 style="font-size:1.1rem;">SharePoint smart object (Option B)</h2>
         <p style="color:#5a6577;">
             SPFx web parts should call <code>GET /api/me/tasks</code> with an Entra Bearer token.
-            See the README for JWT validation policy notes.
+            The API returns the caller’s assigned open tasks using the same rules as My tasks.
         </p>
     </section>
 @endsection

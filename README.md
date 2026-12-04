@@ -83,6 +83,33 @@ Routes:
 - Consumed by Blade layout (`resources/views/layouts/app.blade.php`) and `App\Mail\SampleDigestMail` / `emails.digest-sample`.
 - Upload path can later point at `storage/app/public/...` (use `storage/` prefix; `Branding` resolves via the public disk).
 
+## Task engine & school UX
+
+Services under `app/Services/Tasks/`:
+
+| Service | Role |
+| --- | --- |
+| `TaskDefinitionService` | Create/update definitions (future due, school vs selected schools, school\|individual completion, none\|monthly\|yearly fixed calendar) |
+| `TaskMaterializer` | Upsert `dc_task_instance` for target schools / periods |
+| `TaskCompletionService` | School mode = one completion clears instance; individual = per assignee |
+| `TaskQueryService` / `UserAuthorization` / `TaskDisplayStatus` | My tasks, school status, due soon (≤7 days), past due, origin edit rules |
+
+Artisan (schedule stub in `routes/console.php`):
+
+```bash
+php artisan dc:materialize-tasks
+php artisan dc:materialize-tasks --dry-run
+```
+
+School Blade routes (auth session, logo layout):
+
+- `GET /school/my-tasks` — completable assigned tasks
+- `POST /school/tasks/{taskInstance}/complete`
+- `GET /school/status` — requires `can_view_school_status` (past due red, due soon flagged)
+- `GET|POST /school/tasks/create` — school-origin create when `can_create_school_tasks`
+
+School creators **cannot** edit/delete district-origin definitions or instances.
+
 ## SharePoint Option B — `GET /api/me/tasks`
 
 SPFx acquires an Entra token for this API's audience and calls:
@@ -99,16 +126,16 @@ Middleware: `App\Http\Middleware\ValidateEntraJwt`
 - Validate **signature** against Entra JWKS (`AZURE_AD_JWKS_URI`) before production. The scaffold checks `aud` / `iss` / `tid` / `exp` shape but **does not yet verify the signature**; it rejects unless `AZURE_AD_ALLOW_UNVERIFIED_JWT=true` (local only) or JWKS verification is completed.
 - Enforce tenant, audience, expiry; map identity by **email / preferred_username / upn** only.
 - **Never** trust a client-supplied user id; bind to `dc_user` the same way as web SSO.
-- Apply the same school-scoping / District Admin authorization as the school UX (stub currently returns open instances as a contract placeholder).
+- Returns the caller’s **assigned open** tasks with the same rules as My tasks (`display_status`, `can_complete`, progress for individual mode).
 - CORS: allowlist the SharePoint / SPFx origin only when the browser calls this API directly.
 
-Response shape (scaffold):
+Response shape:
 
 ```json
 {
-  "user": { "id": 1, "email": "...", "display_name": "...", "is_district_admin": false },
-  "tasks": [ { "id": 1, "title": "...", "due_date": "2026-03-15", "school": { "id": 1, "name": "..." } } ],
-  "meta": { "contract": "GET /api/me/tasks" }
+  "user": { "id": 1, "email": "...", "display_name": "...", "is_district_admin": false, "capabilities": {} },
+  "tasks": [ { "id": 1, "title": "...", "due_date": "2026-03-15", "display_status": "due_soon", "school": { "id": 1, "name": "..." } } ],
+  "meta": { "contract": "GET /api/me/tasks", "timezone": "America/New_York", "due_soon_days": 7 }
 }
 ```
 
@@ -131,18 +158,21 @@ Eloquent models live under `app/Models/` with matching `$table` names. Schema de
 
 Seed roles: Completer, School Viewer, School Task Creator, District Finance + one District Admin user.
 
-## Project layout (scaffold)
+## Project layout
 
 | Path | Role |
 | --- | --- |
 | `app/Http/Controllers/Auth/EntraOidcController.php` | OIDC redirect/callback/logout |
-| `app/Http/Controllers/Api/MeTasksController.php` | `/api/me/tasks` stub |
+| `app/Http/Controllers/Api/MeTasksController.php` | `/api/me/tasks` |
+| `app/Http/Controllers/School/*` | My tasks, school status, create school task |
+| `app/Services/Tasks/*` | Task engine |
+| `app/Console/Commands/MaterializeTaskInstancesCommand.php` | `dc:materialize-tasks` |
 | `app/Http/Middleware/ValidateEntraJwt.php` | Bearer JWT skeleton |
 | `app/Services/EntraOidcClient.php` | Authorize URL + code exchange |
 | `app/Services/Branding.php` | Logo URL resolution |
 | `config/entra.php` / `config/branding.php` | Env-backed config |
 | `database/migrations/2026_03_01_*` | `dc_*` schema |
 
-## Out of scope for this scaffold
+## Still out of scope
 
-Task engine materialization, school UX screens, admin CRUD dashboard, digest cron, and the SPFx web part itself land in later phases.
+Full admin dashboard CRUD, digest scheduler polish, and the SPFx web part package.

@@ -11,6 +11,9 @@
             --dc-accent: #0b5f8a;
             --dc-surface: #f3f6f9;
             --dc-border: #d5dde6;
+            --dc-danger: #9b1c1c;
+            --dc-warn: #92400e;
+            --dc-ok: #166534;
         }
         * { box-sizing: border-box; }
         body {
@@ -32,6 +35,7 @@
             border-bottom: 1px solid var(--dc-border);
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(6px);
+            flex-wrap: wrap;
         }
         .dc-brand {
             display: flex;
@@ -51,7 +55,14 @@
             font-weight: 700;
             letter-spacing: -0.02em;
         }
-        .dc-nav { display: flex; gap: 0.75rem; align-items: center; }
+        .dc-nav { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+        .dc-nav a.dc-link {
+            color: var(--dc-accent);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        .dc-nav a.dc-link:hover { text-decoration: underline; }
         .dc-btn {
             display: inline-block;
             padding: 0.5rem 0.9rem;
@@ -62,25 +73,90 @@
             text-decoration: none;
             font-weight: 600;
             font-size: 0.95rem;
+            cursor: pointer;
         }
         .dc-btn.secondary {
             background: transparent;
             color: var(--dc-accent);
         }
-        main { max-width: 880px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+        .dc-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        main { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
         .flash {
             padding: 0.75rem 1rem;
             border-radius: 6px;
             margin-bottom: 1rem;
+            border: 1px solid #f0b4b4;
             background: #fde8e8;
             color: #7a1f1f;
-            border: 1px solid #f0b4b4;
+        }
+        .flash.ok {
+            background: #e8f6ee;
+            border-color: #a7d7b8;
+            color: var(--dc-ok);
+        }
+        .dc-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255,255,255,0.72);
+            border: 1px solid var(--dc-border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .dc-table th, .dc-table td {
+            text-align: left;
+            padding: 0.75rem 0.85rem;
+            border-bottom: 1px solid var(--dc-border);
+            vertical-align: top;
+            font-size: 0.95rem;
+        }
+        .dc-table th {
+            background: rgba(11, 95, 138, 0.08);
+            font-weight: 700;
+        }
+        .dc-table tr:last-child td { border-bottom: none; }
+        .badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            padding: 0.2rem 0.45rem;
+            border-radius: 4px;
+            border: 1px solid transparent;
+        }
+        .badge.past_due { color: #fff; background: var(--dc-danger); border-color: var(--dc-danger); }
+        .badge.due_soon { color: var(--dc-warn); background: #fef3c7; border-color: #f6d889; }
+        .badge.pending { color: var(--dc-muted); background: #eef2f6; border-color: var(--dc-border); }
+        .badge.completed { color: var(--dc-ok); background: #dcfce7; border-color: #86efac; }
+        .badge.cancelled { color: var(--dc-muted); background: #f3f4f6; border-color: var(--dc-border); }
+        .row-past_due td { background: rgba(155, 28, 28, 0.06); }
+        .muted { color: var(--dc-muted); }
+        .dc-form label { display: block; font-weight: 600; margin: 0.85rem 0 0.35rem; }
+        .dc-form input, .dc-form select, .dc-form textarea {
+            width: 100%;
+            max-width: 32rem;
+            padding: 0.55rem 0.65rem;
+            border: 1px solid var(--dc-border);
+            border-radius: 6px;
+            font: inherit;
+            background: #fff;
+        }
+        .dc-form .actions { margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .error-list { color: var(--dc-danger); margin: 0 0 1rem; padding-left: 1.2rem; }
+        @media (max-width: 640px) {
+            .dc-table, .dc-table thead, .dc-table tbody, .dc-table th, .dc-table td, .dc-table tr {
+                display: block;
+            }
+            .dc-table thead { display: none; }
+            .dc-table tr { border-bottom: 1px solid var(--dc-border); padding: 0.5rem 0; }
+            .dc-table td { border: none; padding: 0.25rem 0.85rem; }
         }
     </style>
     @stack('head')
 </head>
 <body>
     @php($branding = $branding ?? app(\App\Services\Branding::class))
+    @php($navCaps = auth()->check() ? app(\App\Services\Tasks\UserAuthorization::class)->capabilities(auth()->user()) : null)
     <header class="dc-header">
         <a class="dc-brand" href="{{ route('home') }}">
             <img src="{{ $branding->logoUrl() }}" alt="{{ $branding->logoAlt() }}">
@@ -88,6 +164,13 @@
         </a>
         <nav class="dc-nav">
             @auth
+                <a class="dc-link" href="{{ route('school.my-tasks') }}">My tasks</a>
+                @if ($navCaps['can_view_school_status'] || $navCaps['is_district_admin'])
+                    <a class="dc-link" href="{{ route('school.status') }}">School status</a>
+                @endif
+                @if ($navCaps['can_create_school_tasks'] || $navCaps['is_district_admin'])
+                    <a class="dc-link" href="{{ route('school.tasks.create') }}">Create task</a>
+                @endif
                 <span style="color: var(--dc-muted); font-size: 0.95rem;">{{ auth()->user()->display_name }}</span>
                 <form method="post" action="{{ route('auth.logout') }}">
                     @csrf
@@ -102,6 +185,9 @@
     <main>
         @if (session('error'))
             <div class="flash">{{ session('error') }}</div>
+        @endif
+        @if (session('status'))
+            <div class="flash ok">{{ session('status') }}</div>
         @endif
         @yield('content')
     </main>
