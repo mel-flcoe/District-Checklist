@@ -80,7 +80,68 @@
             color: var(--dc-accent);
         }
         .dc-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-        main { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+        main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+        main.wide { max-width: 1280px; }
+        .dc-admin-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem 1rem;
+            margin: 0 0 1.5rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--dc-border);
+        }
+        .dc-admin-nav a {
+            color: var(--dc-accent);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .dc-admin-nav a:hover { text-decoration: underline; }
+        .dc-admin-nav a.active { color: var(--dc-ink); text-decoration: underline; }
+        .tile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 0.85rem;
+            margin: 1.25rem 0 2rem;
+        }
+        .school-tile {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            border-radius: 8px;
+            padding: 1rem;
+            border: 2px solid transparent;
+            min-height: 7.5rem;
+        }
+        .school-tile.green {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: var(--dc-ok);
+        }
+        .school-tile.red {
+            background: #fee2e2;
+            border-color: #fca5a5;
+            color: var(--dc-danger);
+        }
+        .school-tile h3 {
+            margin: 0 0 0.5rem;
+            font-size: 1.05rem;
+            letter-spacing: -0.01em;
+            color: inherit;
+        }
+        .school-tile .counts { font-size: 0.9rem; line-height: 1.45; }
+        .status-grid-wrap { overflow-x: auto; margin-top: 1rem; }
+        .status-grid { min-width: 640px; }
+        .status-grid th.school-col { min-width: 7rem; }
+        .check-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+        .check-row input { width: auto; max-width: none; }
+        .check-row label { margin: 0; font-weight: 500; }
+        .school-checks { display: grid; gap: 0.35rem; max-width: 32rem; margin: 0.5rem 0 0; }
+        @media print {
+            .dc-header, .dc-admin-nav, .no-print { display: none !important; }
+            body { background: #fff; }
+            main { max-width: none; padding: 0; }
+        }
         .flash {
             padding: 0.75rem 1rem;
             border-radius: 6px;
@@ -170,6 +231,9 @@
                 @endif
                 @if ($navCaps['can_create_school_tasks'] || $navCaps['is_district_admin'])
                     <a class="dc-link" href="{{ route('school.tasks.create') }}">Create task</a>
+                @endif
+                @if ($navCaps['is_district_admin'])
+                    <a class="dc-link" href="{{ route('admin.dashboard') }}">Admin</a>
                 @endif
                 <span style="color: var(--dc-muted); font-size: 0.95rem;">{{ auth()->user()->display_name }}</span>
                 <form method="post" action="{{ route('auth.logout') }}">

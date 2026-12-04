@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Role;
+use App\Models\School;
+use App\Models\TaskDefinition;
+use App\Services\Branding;
+use App\Services\Tasks\TaskDefinitionService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class TaskDefinitionController extends Controller
+{
+    public function index(Branding $branding): View
+    {
+        $definitions = TaskDefinition::query()
+            ->with(['targetRole', 'createdAtSchool', 'schools'])
+            ->orderByDesc('id')
+            ->get();
+
+        return view('admin.tasks.index', [
+            'branding' => $branding,
+            'definitions' => $definitions,
+        ]);
+    }
+
+    public function create(Branding $branding): View
+    {
+        return view('admin.tasks.form', [
+            'branding' => $branding,
+            'definition' => new TaskDefinition([
+                'origin' => 'district',
+                'completion_mode' => 'school',
+                'school_target_mode' => 'all_schools',
+                'recurrence' => 'none',
+                'horizon_months' => 3,
+                'is_active' => true,
+            ]),
+            'roles' => Role::query()->where('is_active', true)->orderBy('name')->get(),
+            'schools' => School::query()->active()->orderBy('sort_order')->orderBy('name')->get(),
+            'selectedSchoolIds' => [],
+            'mode' => 'create',
+        ]);
+    }
+
+    public function store(Request $request, TaskDefinitionService $definitions): RedirectResponse
+    {
+        $validated = $this->validated($request);
+
+        $definitions->create([
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'origin' => 'district',
+            'target_role_id' => (int) $validated['target_role_id'],
+            'completion_mode' => $validated['completion_mode'],
+            'school_target_mode' => $validated['school_target_mode'],
+            'school_ids' => $validated['school_ids'] ?? [],
+            'anchor_due_date' => $validated['anchor_due_date'],
+            'recurrence' => $validated['recurrence'],
+            'recurrence_end_date' => $validated['recurrence_end_date'] ?? null,
+            'horizon_months' => (int) ($validated['horizon_months'] ?? 3),
+            'is_active' => $request->boolean('is_active'),
+        ], $request->user());
+
+        return redirect()
+            ->route('admin.tasks.index')
+            ->with('status', 'District task created and instances materialized.');
+    }
+
+    public function edit(Branding $branding, TaskDefinition $task): View
+    {
+        $task->load('schools');
+
+        return view('admin.tasks.form', [
+            'branding' => $branding,
+            'definition' => $task,
+            'roles' => Role::query()->orderBy('name')->get(),
+            'schools' => School::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'selectedSchoolIds' => $task->schools->pluck('id')->map(fn ($id) => (int) $id)->all(),
+            'mode' => 'edit',
+        ]);
+    }
+
+    public function update(
+        Request $request,
+        TaskDefinition $task,
+        TaskDefinitionService $definitions,
+    ): RedirectResponse {
+        $validated = $this->validated($request, requireFutureAnchor: false);
+
+        $definitions->update($task, [
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'target_role_id' => (int) $validated['target_role_id'],
+            'completion_mode' => $validated['completion_mode'],
+            'school_target_mode' => $validated['school_target_mode'],
+            'school_ids' => $validated['school_ids'] ?? [],
+            'anchor_due_date' => $validated['anchor_due_date'],
+            'recurrence' => $validated['recurrence'],
+            'recurrence_end_date' => $validated['recurrence_end_date'] ?? null,
+            'horizon_months' => (int) ($validated['horizon_months'] ?? 3),
+            'is_active' => $request->boolean('is_active'),
+        ], $request->user());
+
+        return redirect()
+            ->route('admin.tasks.index')
+            ->with('status', 'Task definition updated.');
+    }
+
+    public function destroy(TaskDefinition $task, TaskDefinitionService $definitions): RedirectResponse
+    {
+        $definitions->deactivate($task, auth()->user());
+
+        return redirect()
+            ->route('admin.tasks.index')
+            ->with('status', 'Task definition deactivated.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, bool $requireFutureAnchor = true): array
+    {
+        $rules = [
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'target_role_id' => ['required', 'integer', 'exists:dc_role,id'],
+            'completion_mode' => ['required', 'in:school,individual'],
+            'school_target_mode' => ['required', 'in:all_schools,selected_schools'],
+            'school_ids' => ['nullable', 'array'],
+            'school_ids.*' => ['integer', 'exists:dc_school,id'],
+            'anchor_due_date' => ['required', 'date'],
+            'recurrence' => ['required', 'in:none,monthly,yearly'],
+            'recurrence_end_date' => ['nullable', 'date', 'after_or_equal:anchor_due_date'],
+            'horizon_months' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+
+        // Keep HTTP-layer future check on create; service re-validates on change.
+        if ($requireFutureAnchor) {
+            $rules['anchor_due_date'][] = 'after:today';
+        }
+
+        return $request->validate($rules);
+    }
+}

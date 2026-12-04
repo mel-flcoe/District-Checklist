@@ -80,8 +80,9 @@ Routes:
 
 - Config defaults: `config/branding.php` + `BRANDING_*` env.
 - Runtime setting: `dc_setting.logo_path` (seeded to `images/logo-placeholder.svg`).
+- District Admins can change it under **Admin → Branding** (path/URL or image upload to the public disk).
 - Consumed by Blade layout (`resources/views/layouts/app.blade.php`) and `App\Mail\SampleDigestMail` / `emails.digest-sample`.
-- Upload path can later point at `storage/app/public/...` (use `storage/` prefix; `Branding` resolves via the public disk).
+- Uploads are stored as `storage/branding/...` (`Branding` resolves via the public disk).
 
 ## Task engine & school UX
 
@@ -109,6 +110,19 @@ School Blade routes (auth session, logo layout):
 - `GET|POST /school/tasks/create` — school-origin create when `can_create_school_tasks`
 
 School creators **cannot** edit/delete district-origin definitions or instances.
+
+## District Admin dashboard & CRUD
+
+Protected by `auth` + `district.admin` middleware (`dc_user.is_district_admin`). Uses the shared Blade layout with logo.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /admin` | School tiles (due ≤7 days + past due; **red** if any past due, else **green**) and schools × tasks status grid |
+| `GET /admin/schools/{school}/print` | Printable uncompleted pending / due-soon / past-due report |
+| `/admin/schools`, `/admin/tasks`, `/admin/users`, `/admin/roles`, `/admin/assignments` | CRUD (soft deactivate/disable where applicable) |
+| `GET|PUT /admin/branding` | Logo path or upload → `dc_setting.logo_path` |
+
+Task create/update goes through `TaskDefinitionService` (materializes instances).
 
 ## SharePoint Option B — `GET /api/me/tasks`
 
@@ -165,6 +179,9 @@ Seed roles: Completer, School Viewer, School Task Creator, District Finance + on
 | `app/Http/Controllers/Auth/EntraOidcController.php` | OIDC redirect/callback/logout |
 | `app/Http/Controllers/Api/MeTasksController.php` | `/api/me/tasks` |
 | `app/Http/Controllers/School/*` | My tasks, school status, create school task |
+| `app/Http/Controllers/Admin/*` | District Admin dashboard, CRUD, print, branding |
+| `app/Http/Middleware/EnsureDistrictAdmin.php` | `district.admin` gate |
+| `app/Services/Admin/AdminDashboardService.php` | Tiles, status grid, print report |
 | `app/Services/Tasks/*` | Task engine |
 | `app/Console/Commands/MaterializeTaskInstancesCommand.php` | `dc:materialize-tasks` |
 | `app/Http/Middleware/ValidateEntraJwt.php` | Bearer JWT skeleton |
@@ -175,4 +192,4 @@ Seed roles: Completer, School Viewer, School Task Creator, District Finance + on
 
 ## Still out of scope
 
-Full admin dashboard CRUD, digest scheduler polish, and the SPFx web part package.
+Digest scheduler polish and the SPFx web part package.
