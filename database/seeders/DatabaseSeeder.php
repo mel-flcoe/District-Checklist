@@ -1,0 +1,72 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Role;
+use App\Models\School;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        School::query()->firstOrCreate(
+            ['code' => 'DEMO'],
+            [
+                'name' => 'Demo Elementary',
+                'is_active' => true,
+                'sort_order' => 1,
+            ]
+        );
+
+        $roles = [
+            [
+                'name' => 'Completer',
+                'scope' => 'school',
+                'can_complete_own' => true,
+                'can_view_school_status' => false,
+                'can_create_school_tasks' => false,
+            ],
+            [
+                'name' => 'School Viewer',
+                'scope' => 'school',
+                'can_complete_own' => true,
+                'can_view_school_status' => true,
+                'can_create_school_tasks' => false,
+            ],
+            [
+                'name' => 'School Task Creator',
+                'scope' => 'school',
+                'can_complete_own' => true,
+                'can_view_school_status' => true,
+                'can_create_school_tasks' => true,
+            ],
+            [
+                'name' => 'District Finance',
+                'scope' => 'district',
+                'can_complete_own' => true,
+                'can_view_school_status' => false,
+                'can_create_school_tasks' => false,
+            ],
+        ];
+
+        foreach ($roles as $role) {
+            Role::query()->firstOrCreate(
+                ['name' => $role['name']],
+                $role + ['is_active' => true, 'description' => null]
+            );
+        }
+
+        User::query()->firstOrCreate(
+            ['email' => 'district.admin@example.com'],
+            [
+                'first_name' => 'District',
+                'last_name' => 'Admin',
+                'display_name' => 'District Admin',
+                'is_disabled' => false,
+                'is_district_admin' => true,
+            ]
+        );
+    }
+}

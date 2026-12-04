@@ -1,0 +1,76 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Microsoft Entra ID (Azure AD) OIDC
+    |--------------------------------------------------------------------------
+    |
+    | Confidential client for the web app (authorization code flow).
+    | Users are bound by email claim (or email-shaped UPN) to dc_user.
+    | Do NOT store Entra object IDs on dc_user.
+    |
+    */
+
+    'tenant_id' => env('AZURE_AD_TENANT_ID'),
+    'client_id' => env('AZURE_AD_CLIENT_ID'),
+    'client_secret' => env('AZURE_AD_CLIENT_SECRET'),
+    'redirect_uri' => env('AZURE_AD_REDIRECT_URI', env('APP_URL').'/auth/entra/callback'),
+
+    /*
+    | Scopes requested during interactive login.
+    */
+    'scopes' => array_filter(array_map('trim', explode(' ', env(
+        'AZURE_AD_SCOPES',
+        'openid profile email offline_access'
+    )))),
+
+    /*
+    |--------------------------------------------------------------------------
+    | API (SharePoint Option B / SPFx)
+    |--------------------------------------------------------------------------
+    |
+    | SPFx acquires an Entra access token and calls GET /api/me/tasks with
+    | Authorization: Bearer <token>. Validate issuer, audience, tenant,
+    | signature (JWKS), and expiry, then map identity by email claim only.
+    |
+    */
+
+    'api' => [
+        'audience' => env('AZURE_AD_API_AUDIENCE', env('AZURE_AD_CLIENT_ID')),
+        'issuer' => env(
+            'AZURE_AD_ISSUER',
+            env('AZURE_AD_TENANT_ID')
+                ? 'https://login.microsoftonline.com/'.env('AZURE_AD_TENANT_ID').'/v2.0'
+                : null
+        ),
+        'jwks_uri' => env(
+            'AZURE_AD_JWKS_URI',
+            env('AZURE_AD_TENANT_ID')
+                ? 'https://login.microsoftonline.com/'.env('AZURE_AD_TENANT_ID').'/discovery/v2.0/keys'
+                : null
+        ),
+        /*
+        | When true, middleware only checks Bearer presence + JWT shape and
+        | extracts claims without cryptographic verification. Keep false in
+        | production; enable only for local stubbing without Entra.
+        */
+        'allow_unverified_jwt' => (bool) env('AZURE_AD_ALLOW_UNVERIFIED_JWT', false),
+    ],
+
+    'authorize_url' => env(
+        'AZURE_AD_AUTHORIZE_URL',
+        env('AZURE_AD_TENANT_ID')
+            ? 'https://login.microsoftonline.com/'.env('AZURE_AD_TENANT_ID').'/oauth2/v2.0/authorize'
+            : null
+    ),
+
+    'token_url' => env(
+        'AZURE_AD_TOKEN_URL',
+        env('AZURE_AD_TENANT_ID')
+            ? 'https://login.microsoftonline.com/'.env('AZURE_AD_TENANT_ID').'/oauth2/v2.0/token'
+            : null
+    ),
+
+];
