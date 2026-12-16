@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BrandingController;
+use App\Http\Controllers\Admin\CsvImportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SchoolController;
@@ -57,4 +58,8 @@ Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->
 
     Route::get('/branding', [BrandingController::class, 'edit'])->name('branding.edit');
     Route::put('/branding', [BrandingController::class, 'update'])->name('branding.update');
+
+    Route::get('/import', [CsvImportController::class, 'index'])->name('import.index');
+    Route::post('/import', [CsvImportController::class, 'store'])->name('import.store');
+    Route::get('/import/template/{kind}', [CsvImportController::class, 'template'])->name('import.template');
 });

@@ -6,4 +6,5 @@
     <a href="{{ route('admin.roles.index') }}" @class(['active' => request()->routeIs('admin.roles.*')])>Roles</a>
     <a href="{{ route('admin.assignments.index') }}" @class(['active' => request()->routeIs('admin.assignments.*')])>Assignments</a>
     <a href="{{ route('admin.branding.edit') }}" @class(['active' => request()->routeIs('admin.branding.*')])>Branding</a>
+    <a href="{{ route('admin.import.index') }}" @class(['active' => request()->routeIs('admin.import.*')])>Import</a>
 </nav>
