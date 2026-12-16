@@ -10,12 +10,19 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserRoleAssignmentController;
 use App\Http\Controllers\Auth\EntraOidcController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PublicBrandingLogoController;
 use App\Http\Controllers\School\MyTasksController;
 use App\Http\Controllers\School\SchoolStatusController;
 use App\Http\Controllers\School\SchoolTaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+// Public disk files live under storage/app/public (below DocumentRoot).
+// Serve branding logos here so /storage/branding/… works when storage:link is missing.
+Route::get('/storage/{path}', PublicBrandingLogoController::class)
+    ->where('path', '.*')
+    ->name('branding.logo');
 
 Route::get('/login', fn () => redirect()->route('auth.entra.redirect'))->name('login');
 

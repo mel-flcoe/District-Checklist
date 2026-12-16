@@ -33,6 +33,10 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
+            // Keep signed private-disk URLs off /storage so public branding
+            // files can use /storage/branding/… (Laravel registers serve routes
+            // at the disk URL path, defaulting to /storage).
+            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/private-storage',
             'serve' => true,
             'throw' => false,
             'report' => false,
