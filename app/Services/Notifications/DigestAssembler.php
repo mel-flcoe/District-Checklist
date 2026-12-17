@@ -11,7 +11,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Builds one HTML digest payload per active user per school (plus an org bucket) per day.
+ * Builds one HTML digest payload per active user per calendar day.
  */
 class DigestAssembler
 {
@@ -22,24 +22,71 @@ class DigestAssembler
     ) {}
 
     /**
-     * @return list<array{
+     * @return array{
      *     user: User,
      *     digest_date: string,
-     *     school_id: int,
-     *     school_name: string,
-     *     tasks: list<TaskInstance>,
+     *     own_tasks: list<TaskInstance>,
+     *     school_status_tasks: list<TaskInstance>,
      *     has_past_due: bool
-     * }>
+     * }|null
      */
-    public function assembleDigestsForUser(User $user, ?CarbonInterface $today = null): array
+    public function assembleForUser(User $user, ?CarbonInterface $today = null): ?array
     {
         if ($user->is_disabled) {
-            return [];
+            return null;
         }
 
         $today = ($today ?? now($this->digestSettings->timezone()))->copy()->startOfDay();
         $digestDate = $today->toDateString();
 
+        $alreadySent = DigestSendLog::query()
+            ->where('user_id', $user->id)
+            ->whereDate('digest_date', $digestDate)
+            ->exists();
+
+        if ($alreadySent) {
+            return null;
+        }
+
+        $ownTasks = $this->eligibleOwnTasks($user, $today);
+        $schoolStatusTasks = $this->sortTasks(
+            $this->tasks->digestSchoolStatusTasks($user, $today)->all(),
+        );
+
+        if ($ownTasks === [] && $schoolStatusTasks === []) {
+            return null;
+        }
+
+        $allForPastDue = array_merge($ownTasks, $schoolStatusTasks);
+
+        return [
+            'user' => $user,
+            'digest_date' => $digestDate,
+            'own_tasks' => $ownTasks,
+            'school_status_tasks' => $schoolStatusTasks,
+            'has_past_due' => $this->tasksIncludePastDue($allForPastDue, $today),
+        ];
+    }
+
+    /**
+     * @return Collection<int, array{user: User, digest_date: string, own_tasks: list<TaskInstance>, school_status_tasks: list<TaskInstance>, has_past_due: bool}>
+     */
+    public function assembleAll(?CarbonInterface $today = null): Collection
+    {
+        return User::query()
+            ->active()
+            ->orderBy('id')
+            ->get()
+            ->map(fn (User $user) => $this->assembleForUser($user, $today))
+            ->filter()
+            ->values();
+    }
+
+    /**
+     * @return list<TaskInstance>
+     */
+    private function eligibleOwnTasks(User $user, CarbonInterface $today): array
+    {
         $openTasks = $this->tasks->myCompletableTasks($user);
         if ($openTasks->isEmpty()) {
             return [];
@@ -50,76 +97,34 @@ class DigestAssembler
                 && $this->eligibility->isEligible($task->due_date, $today),
         );
 
-        if ($eligible->isEmpty()) {
-            return [];
-        }
-
-        $alreadySent = DigestSendLog::query()
-            ->where('user_id', $user->id)
-            ->whereDate('digest_date', $digestDate)
-            ->pluck('school_id')
-            ->flip();
-
-        /** @var Collection<int|string, Collection<int, TaskInstance>> $grouped */
-        $grouped = $eligible->groupBy(
-            fn (TaskInstance $task) => DigestSendLog::schoolScopeKey($task->school_id),
-        );
-
-        $digests = [];
-
-        foreach ($grouped as $schoolScopeId => $tasks) {
-            $schoolScopeId = (int) $schoolScopeId;
-            if ($alreadySent->has($schoolScopeId)) {
-                continue;
-            }
-
-            $schoolName = $this->schoolDisplayName($tasks->first(), $schoolScopeId);
-
-            $sorted = $tasks->sort(function (TaskInstance $a, TaskInstance $b): int {
-                $dueCmp = $a->due_date->toDateString() <=> $b->due_date->toDateString();
-                if ($dueCmp !== 0) {
-                    return $dueCmp;
-                }
-
-                return $a->id <=> $b->id;
-            })->values()->all();
-
-            $hasPastDue = collect($sorted)->contains(
-                fn (TaskInstance $task) => $task->due_date->lt($today),
-            );
-
-            $digests[] = [
-                'user' => $user,
-                'digest_date' => $digestDate,
-                'school_id' => $schoolScopeId,
-                'school_name' => $schoolName,
-                'tasks' => $sorted,
-                'has_past_due' => $hasPastDue,
-            ];
-        }
-
-        return $digests;
+        return $this->sortTasks($eligible->all());
     }
 
     /**
-     * @return Collection<int, array{user: User, digest_date: string, school_id: int, school_name: string, tasks: list<TaskInstance>, has_past_due: bool}>
+     * @param  list<TaskInstance>  $tasks
+     * @return list<TaskInstance>
      */
-    public function assembleAll(?CarbonInterface $today = null): Collection
+    private function sortTasks(array $tasks): array
     {
-        return User::query()
-            ->active()
-            ->orderBy('id')
-            ->get()
-            ->flatMap(fn (User $user) => $this->assembleDigestsForUser($user, $today))
-            ->values();
+        usort($tasks, function (TaskInstance $a, TaskInstance $b): int {
+            $dueCmp = $a->due_date->toDateString() <=> $b->due_date->toDateString();
+            if ($dueCmp !== 0) {
+                return $dueCmp;
+            }
+
+            return $a->id <=> $b->id;
+        });
+
+        return $tasks;
     }
 
-    private function schoolDisplayName(TaskInstance $sample, int $schoolScopeId): string
+    /**
+     * @param  list<TaskInstance>  $tasks
+     */
+    private function tasksIncludePastDue(array $tasks, CarbonInterface $today): bool
     {
-        if ($schoolScopeId === DigestSendLog::ORGANIZATION_SCHOOL_ID) {
-            return $this->digestSettings->organizationName();
-        }
-
-        return $sample->school?->name ?? 'School';
+        return collect($tasks)->contains(
+            fn (TaskInstance $task) => $task->due_date && $task->due_date->copy()->startOfDay()->lt($today),
+        );
     }
 }

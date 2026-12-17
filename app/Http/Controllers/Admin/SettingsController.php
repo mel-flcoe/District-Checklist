@@ -76,20 +76,16 @@ class SettingsController extends Controller
     }
 
     /**
-     * Sample HTML digest for admin preview.
-     *
-     * Query `scenario`: `upcoming` (no past-due tasks) or `past-due` (includes overdue).
+     * Query `scenario`: `upcoming`, `past-due`, or `school-status` (viewer section).
      */
     public function digestPreview(Request $request, DigestSettings $digest): Response
     {
         $scenario = $request->query('scenario', 'past-due');
-        if (! in_array($scenario, ['upcoming', 'past-due'], true)) {
+        if (! in_array($scenario, ['upcoming', 'past-due', 'school-status'], true)) {
             $scenario = 'past-due';
         }
 
         $digestDate = '2026-12-17';
-        $schoolName = 'North High';
-
         $sampleUser = new User([
             'first_name' => 'Alex',
             'display_name' => 'Alex Sample',
@@ -97,44 +93,51 @@ class SettingsController extends Controller
         ]);
 
         $sampleRole = new Role(['name' => 'Principal']);
+        $otherRole = new Role(['name' => 'Counselor']);
 
-        $tasks = $scenario === 'upcoming'
-            ? $this->previewTasksUpcoming($sampleRole)
-            : $this->previewTasksWithPastDue($sampleRole);
+        [$ownTasks, $schoolStatusTasks, $hasPastDue] = match ($scenario) {
+            'upcoming' => [
+                [
+                    $this->previewTask(1001, 'Review safety checklist', '2026-12-18', $sampleRole),
+                    $this->previewTask(1002, 'Plan professional development', '2026-12-20', $sampleRole),
+                ],
+                [],
+                false,
+            ],
+            'school-status' => [
+                [],
+                [
+                    $this->previewTask(2001, 'Counselor caseload review', '2026-12-19', $otherRole),
+                ],
+                false,
+            ],
+            default => [
+                [
+                    $this->previewTask(1002, 'Review safety checklist', '2026-12-20', $sampleRole),
+                ],
+                [],
+                true,
+            ],
+        };
 
-        $hasPastDue = ReminderDigestMail::tasksIncludePastDue($tasks, $digestDate);
+        if ($scenario === 'past-due') {
+            array_unshift($ownTasks, $this->previewTask(1001, 'Submit attendance report', '2026-12-16', $sampleRole));
+        }
+
+        $hasPastDue = ReminderDigestMail::tasksIncludePastDue(
+            array_merge($ownTasks, $schoolStatusTasks),
+            $digestDate,
+        );
 
         $html = (new ReminderDigestMail(
             recipient: $sampleUser,
-            schoolName: $schoolName,
-            tasks: $tasks,
+            ownTasks: $ownTasks,
+            schoolStatusTasks: $schoolStatusTasks,
             digestDate: $digestDate,
             hasPastDue: $hasPastDue,
         ))->render();
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
-    }
-
-    /**
-     * @return list<TaskInstance>
-     */
-    private function previewTasksUpcoming(Role $sampleRole): array
-    {
-        return [
-            $this->previewTask(1001, 'Review safety checklist', '2026-12-18', $sampleRole),
-            $this->previewTask(1002, 'Plan professional development', '2026-12-20', $sampleRole),
-        ];
-    }
-
-    /**
-     * @return list<TaskInstance>
-     */
-    private function previewTasksWithPastDue(Role $sampleRole): array
-    {
-        return [
-            $this->previewTask(1001, 'Submit attendance report', '2026-12-16', $sampleRole),
-            $this->previewTask(1002, 'Review safety checklist', '2026-12-20', $sampleRole),
-        ];
     }
 
     private function previewTask(int $id, string $title, string $dueDate, Role $role): TaskInstance

@@ -45,7 +45,7 @@
                     </td>
                     <td>{{ $definition->origin }}</td>
                     <td>
-                        {{ optional($definition->anchor_due_date)->toDateString() }}
+                        {{ \App\Support\DateDisplay::format($definition->anchor_due_date) }}
                         <div class="muted" style="font-size:0.85rem;">{{ $definition->recurrence }}</div>
                     </td>
                     <td>{{ $definition->targetRole?->name }}</td>

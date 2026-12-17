@@ -94,7 +94,7 @@ class BrandingHttpsTest extends TestCase
         $task = new TaskInstance(['title_snapshot' => 'T', 'due_date' => now()]);
         $task->id = 1;
         $task->setRelation('targetRole', $role);
-        $html = (new ReminderDigestMail($user, 'School', [$task], '2026-03-10', false))->render();
+        $html = (new ReminderDigestMail($user, [$task], [], '2026-03-10', false))->render();
 
         $logoUrl = app(Branding::class)->logoUrl();
         $this->assertStringStartsWith('https://', $logoUrl);

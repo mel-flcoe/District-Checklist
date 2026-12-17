@@ -4,6 +4,9 @@ namespace App\Services\Tasks;
 
 use App\Models\TaskInstance;
 use App\Models\User;
+use App\Services\Notifications\DigestEligibility;
+use App\Support\DateDisplay;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -126,6 +129,36 @@ class TaskQueryService
     }
 
     /**
+     * Open tasks at schools the user may view on the status board, excluding tasks
+     * they are assigned to complete (digest “school status” section).
+     *
+     * @return Collection<int, TaskInstance>
+     */
+    public function digestSchoolStatusTasks(User $user, CarbonInterface $today): Collection
+    {
+        $caps = $this->auth->capabilities($user);
+        if (! $caps['can_view_school_status'] && ! $user->seesAllSchools()) {
+            return collect();
+        }
+
+        $eligibility = app(DigestEligibility::class);
+
+        return $this->schoolStatusTasks($user)
+            ->filter(function (TaskInstance $instance) use ($user, $today, $eligibility) {
+                if ($instance->instance_status !== 'open') {
+                    return false;
+                }
+
+                if (! $instance->due_date || ! $eligibility->isEligible($instance->due_date, $today)) {
+                    return false;
+                }
+
+                return ! $this->auth->canCompleteInstance($user, $instance);
+            })
+            ->values();
+    }
+
+    /**
      * API / Blade payload row for a task instance.
      *
      * @return array<string, mixed>
@@ -140,7 +173,7 @@ class TaskQueryService
         return [
             'id' => $instance->id,
             'title' => $instance->title_snapshot,
-            'due_date' => optional($instance->due_date)->toDateString(),
+            'due_date' => DateDisplay::format($instance->due_date),
             'period_key' => $instance->period_key,
             'completion_mode' => $instance->completion_mode,
             'origin' => $instance->origin,

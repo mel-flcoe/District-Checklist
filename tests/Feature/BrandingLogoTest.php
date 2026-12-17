@@ -70,7 +70,7 @@ class BrandingLogoTest extends TestCase
         $task->id = 42;
         $task->setRelation('targetRole', $role);
 
-        $html = (new ReminderDigestMail($user, 'North High', [$task], '2026-03-10', false))->render();
+        $html = (new ReminderDigestMail($user, [$task], [], '2026-03-10', false))->render();
 
         $this->assertStringContainsString(app(Branding::class)->logoUrl(), $html);
         $this->assertStringContainsString('/storage/branding/digest-logo.png', $html);

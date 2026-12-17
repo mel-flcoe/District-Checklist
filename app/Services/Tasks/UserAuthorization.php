@@ -108,6 +108,10 @@ class UserAuthorization
             return true;
         }
 
+        if ($instance->school_id && $this->canViewSchoolStatus($user, (int) $instance->school_id)) {
+            return true;
+        }
+
         return $this->hasMatchingTargetAssignment($user, $instance, requireCompleteOwn: false);
     }
 

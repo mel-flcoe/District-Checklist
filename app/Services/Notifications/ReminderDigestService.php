@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Sends at most one HTML digest email per active user per school per day.
+ * Sends at most one HTML digest email per active user per day.
  */
 class ReminderDigestService
 {
@@ -29,7 +29,7 @@ class ReminderDigestService
         $lines = 0;
 
         foreach ($digests as $digest) {
-            $lineCount = count($digest['tasks']);
+            $lineCount = count($digest['own_tasks']) + count($digest['school_status_tasks']);
             $lines += $lineCount;
 
             if ($dryRun) {
@@ -50,7 +50,7 @@ class ReminderDigestService
     }
 
     /**
-     * @param  array{user: User, digest_date: string, school_id: int, school_name: string, tasks: list<\App\Models\TaskInstance>, has_past_due: bool}  $digest
+     * @param  array{user: User, digest_date: string, own_tasks: list<\App\Models\TaskInstance>, school_status_tasks: list<\App\Models\TaskInstance>, has_past_due: bool}  $digest
      */
     public function sendDigest(array $digest): void
     {
@@ -58,8 +58,8 @@ class ReminderDigestService
 
         Mail::to($user->email)->send(new ReminderDigestMail(
             recipient: $user,
-            schoolName: $digest['school_name'],
-            tasks: $digest['tasks'],
+            ownTasks: $digest['own_tasks'],
+            schoolStatusTasks: $digest['school_status_tasks'],
             digestDate: $digest['digest_date'],
             hasPastDue: $digest['has_past_due'],
         ));
@@ -71,7 +71,6 @@ class ReminderDigestService
                 [
                     'user_id' => $user->id,
                     'digest_date' => $digest['digest_date'],
-                    'school_id' => $digest['school_id'],
                 ],
                 [
                     'sent_on' => $sentOn,

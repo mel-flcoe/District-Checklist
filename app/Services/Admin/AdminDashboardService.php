@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\School;
 use App\Models\TaskInstance;
+use App\Support\DateDisplay;
 use App\Models\User;
 use App\Services\Tasks\TaskDisplayStatus;
 use Carbon\CarbonInterface;
@@ -123,7 +124,9 @@ class AdminDashboardService
 
             $cells[$key][$schoolId] = [
                 'status' => $status,
-                'due_date' => optional($instance->due_date)->toDateString() ?? '',
+                'due_date' => DateDisplay::format($instance->due_date) !== '—'
+                    ? DateDisplay::format($instance->due_date)
+                    : '',
                 'instance_id' => (int) $instance->id,
             ];
         }
@@ -155,7 +158,9 @@ class AdminDashboardService
 
                 return [
                     'title' => $instance->title_snapshot,
-                    'due_date' => optional($instance->due_date)->toDateString() ?? '',
+                    'due_date' => DateDisplay::format($instance->due_date) !== '—'
+                    ? DateDisplay::format($instance->due_date)
+                    : '',
                     'display_status' => $status,
                     'origin' => $instance->origin,
                     'completion_mode' => $instance->completion_mode,

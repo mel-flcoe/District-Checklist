@@ -15,28 +15,17 @@
 
         <div style="margin:0 0 20px;">{!! $introHtml !!}</div>
 
-        <p style="margin:0 0 12px;font-weight:600;">{{ $schoolName }} — {{ $digestDate }}</p>
+        <p style="margin:0 0 12px;font-weight:600;">{{ $organizationName }} — {{ $digestDate }}</p>
 
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">
-            <thead>
-                <tr>
-                    <th style="text-align:left;border-bottom:2px solid #d8dee4;padding:8px 6px;">Task</th>
-                    <th style="text-align:left;border-bottom:2px solid #d8dee4;padding:8px 6px;">Role</th>
-                    <th style="text-align:left;border-bottom:2px solid #d8dee4;padding:8px 6px;">Due date</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($rows as $row)
-                    <tr>
-                        <td style="border-bottom:1px solid #eaeef2;padding:8px 6px;">
-                            <a href="{{ $row['url'] }}" style="color:#0b5f8a;">{{ $row['title'] }}</a>
-                        </td>
-                        <td style="border-bottom:1px solid #eaeef2;padding:8px 6px;">{{ $row['role'] }}</td>
-                        <td style="border-bottom:1px solid #eaeef2;padding:8px 6px;">{{ $row['due_date'] }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        @if ($ownRows !== [])
+            <p style="margin:0 0 8px;font-weight:600;font-size:14px;">Your assigned tasks</p>
+            @include('emails.partials.digest-task-table', ['rows' => $ownRows, 'warningIconUrl' => $warningIconUrl])
+        @endif
+
+        @if ($schoolStatusRows !== [])
+            <p style="margin:0 0 8px;font-weight:600;font-size:14px;">Open tasks at your school (other roles)</p>
+            @include('emails.partials.digest-task-table', ['rows' => $schoolStatusRows, 'warningIconUrl' => $warningIconUrl])
+        @endif
 
         <p style="margin:24px 0 0;font-size:13px;color:#57606a;">{{ $organizationName }}</p>
     </div>
