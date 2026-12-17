@@ -64,14 +64,8 @@
         <label for="logo_upload">Upload logo image</label>
         <input id="logo_upload" name="logo_upload" type="file" accept="image/*" @disabled(! $canEditAdmin)>
 
-        <label for="logo_path">Or set logo path / URL</label>
-        <input id="logo_path" name="logo_path" type="text" maxlength="500" value="{{ old('logo_path', $logoPath) }}" placeholder="images/logo-placeholder.svg or https://…" @disabled(! $canEditAdmin)>
-
         <label for="favicon_upload">Upload favicon</label>
         <input id="favicon_upload" name="favicon_upload" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,.ico" @disabled(! $canEditAdmin)>
-
-        <label for="favicon_path">Or set favicon path / URL</label>
-        <input id="favicon_path" name="favicon_path" type="text" maxlength="500" value="{{ old('favicon_path', $faviconPath) }}" placeholder="images/logo-placeholder.svg or https://…" @disabled(! $canEditAdmin)>
 
         <div class="actions">
             @if ($canEditAdmin)

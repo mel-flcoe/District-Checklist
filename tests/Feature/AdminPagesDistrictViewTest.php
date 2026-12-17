@@ -316,7 +316,6 @@ class AdminPagesDistrictViewTest extends TestCase
                 'organization_name' => 'Hacked',
                 'digest_send_time' => '07:00',
                 'digest_timezone' => 'America/New_York',
-                'logo_path' => 'images/hacked.svg',
             ])
             ->assertForbidden();
     }

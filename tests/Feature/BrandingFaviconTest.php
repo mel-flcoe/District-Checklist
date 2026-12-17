@@ -49,8 +49,25 @@ class BrandingFaviconTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.settings.edit'))
             ->assertOk()
+            ->assertSee('Upload logo image')
             ->assertSee('Upload favicon')
+            ->assertDontSee('Or set logo path / URL', false)
+            ->assertDontSee('Or set favicon path / URL', false)
             ->assertSee($faviconUrl, false);
+    }
+
+    public function test_settings_form_ignores_manual_logo_path_submission(): void
+    {
+        Setting::setValue('logo_path', 'images/custom-logo.svg');
+        $admin = User::factory()->districtAdmin()->create();
+
+        $this->actingAs($admin)
+            ->put(route('admin.settings.update'), $this->settingsFormPayload([
+                'logo_path' => 'images/hacked.svg',
+            ]))
+            ->assertRedirect(route('admin.settings.edit'));
+
+        $this->assertSame('images/custom-logo.svg', Setting::getValue('logo_path'));
     }
 
     public function test_favicon_upload_rejects_non_image_files(): void
