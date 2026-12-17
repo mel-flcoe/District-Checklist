@@ -27,7 +27,7 @@ class EntraOidcClient
             'response_type' => 'code',
             'redirect_uri' => $redirectUri,
             'response_mode' => 'query',
-            'scope' => implode(' ', config('entra.scopes', ['openid', 'profile', 'email'])),
+            'scope' => implode(' ', $this->loginScopes()),
             'state' => $state,
             'nonce' => $nonce ?? Str::random(32),
         ]);
@@ -58,7 +58,7 @@ class EntraOidcClient
             'grant_type' => 'authorization_code',
             'code' => $code,
             'redirect_uri' => $redirectUri,
-            'scope' => implode(' ', config('entra.scopes', ['openid', 'profile', 'email'])),
+            'scope' => implode(' ', $this->loginScopes()),
         ]);
 
         if (! $response->successful()) {
@@ -92,11 +92,36 @@ class EntraOidcClient
     }
 
     /**
+     * Login scopes always include Graph User.Read so silent SSO can call /me.
+     * OIDC-only scopes yield a UserInfo token; UserInfo does not return jobTitle.
+     *
+     * @return list<string>
+     */
+    public function loginScopes(): array
+    {
+        $configured = config('entra.scopes', ['openid', 'profile', 'email']);
+        $scopes = is_array($configured) ? $configured : [];
+        $scopes[] = 'User.Read';
+
+        $normalized = [];
+        foreach ($scopes as $scope) {
+            $scope = trim((string) $scope);
+            if ($scope !== '' && ! in_array($scope, $normalized, true)) {
+                $normalized[] = $scope;
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
      * Directory job title from the ID token, then Microsoft Graph /me.
      *
      * Entra Token configuration emits the optional ID-token claim as `jobTitle`.
-     * Default Graph GET /me also returns `jobTitle`. `job_title` is accepted if a
-     * tenant claims-mapping policy uses the snake_case name. Missing values stay null.
+     * Silent SSO often omits that optional claim, so login also reads Graph
+     * GET /me `jobTitle` with a User.Read access token. UserInfo is not used:
+     * Microsoft documents that endpoint as name/email only. `job_title` is
+     * accepted if a tenant claims-mapping policy uses the snake_case name.
      *
      * @param  array{access_token?: string|null, claims?: array<string, mixed>}  $tokens
      */

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -19,9 +20,11 @@ class EntraOidcLoginTest extends TestCase
 
         config([
             'entra.token_url' => $this->tokenUrl,
+            'entra.authorize_url' => 'https://login.microsoftonline.com/test/oauth2/v2.0/authorize',
             'entra.client_id' => 'district-checklist-client',
             'entra.client_secret' => 'test-secret',
             'entra.redirect_uri' => 'http://localhost/auth/entra/callback',
+            'entra.scopes' => ['openid', 'profile', 'email', 'offline_access'],
         ]);
     }
 
@@ -126,8 +129,8 @@ class EntraOidcLoginTest extends TestCase
         $fresh = $user->fresh();
         $this->assertSame('Teacher', $fresh->title);
         $this->assertTrue($updatedAt->equalTo($fresh->updated_at));
-        Http::assertSent(fn ($request) => $request->url() === $this->tokenUrl);
-        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://graph.microsoft.com/v1.0/me'));
+        Http::assertSent(fn (Request $request) => $request->url() === $this->tokenUrl);
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://graph.microsoft.com/v1.0/me'));
     }
 
     public function test_login_updates_title_from_graph_job_title_when_id_token_omits_it(): void
@@ -158,6 +161,75 @@ class EntraOidcLoginTest extends TestCase
             ->assertRedirect(route('home'));
 
         $this->assertSame('Assistant Principal', $user->fresh()->title);
+    }
+
+    public function test_repeat_login_updates_title_from_graph_when_entra_session_is_still_active(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'pat.lee@example.com',
+            'title' => 'Teacher',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            $this->tokenUrl => Http::sequence()
+                ->push([
+                    'id_token' => $this->idToken([
+                        'email' => 'pat.lee@example.com',
+                    ]),
+                    'access_token' => 'silent-sso-access-token',
+                ])
+                ->push([
+                    'id_token' => $this->idToken([
+                        'email' => 'pat.lee@example.com',
+                    ]),
+                    'access_token' => 'silent-sso-access-token',
+                ]),
+            'https://graph.microsoft.com/v1.0/me*' => Http::sequence()
+                ->push(['jobTitle' => 'Teacher'])
+                ->push(['jobTitle' => 'Principal']),
+        ]);
+
+        $this->withSession(['entra_oauth_state' => 'silent-1'])
+            ->get(route('auth.entra.callback', [
+                'state' => 'silent-1',
+                'code' => 'silent-code-1',
+            ]))
+            ->assertRedirect(route('home'));
+
+        $this->assertSame('Teacher', $user->fresh()->title);
+
+        $this->post(route('auth.logout'))
+            ->assertRedirect(route('home'));
+        $this->assertGuest();
+
+        $this->get(route('auth.entra.redirect'))
+            ->assertRedirect();
+
+        $this->withSession(['entra_oauth_state' => 'silent-2'])
+            ->get(route('auth.entra.callback', [
+                'state' => 'silent-2',
+                'code' => 'silent-code-2',
+            ]))
+            ->assertRedirect(route('home'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('Principal', $user->fresh()->title);
+        Http::assertSent(function (Request $request) {
+            return $request->url() === $this->tokenUrl
+                && str_contains((string) $request['scope'], 'User.Read');
+        });
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://graph.microsoft.com/v1.0/me'));
+    }
+
+    public function test_login_redirect_requests_graph_user_read_for_silent_sso(): void
+    {
+        $response = $this->get(route('auth.entra.redirect'));
+
+        $response->assertRedirect();
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringContainsString('User.Read', urldecode($location));
+        $this->assertStringContainsString('openid', urldecode($location));
     }
 
     public function test_users_index_shows_title(): void

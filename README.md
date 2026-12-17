@@ -68,7 +68,7 @@ With `MAIL_MAILER=log`, the message (including logo URL) is written to `storage/
 | `AZURE_AD_CLIENT_ID` | App registration (web) client ID |
 | `AZURE_AD_CLIENT_SECRET` | Confidential client secret (**vault/env only**) |
 | `AZURE_AD_REDIRECT_URI` | Must match Entra redirect URI (`/auth/entra/callback`) |
-| `AZURE_AD_SCOPES` | Default: `openid profile email offline_access` |
+| `AZURE_AD_SCOPES` | Default: `openid profile email offline_access User.Read`. Login always adds Graph `User.Read` so silent SSO can read `jobTitle`. |
 | `AZURE_AD_API_AUDIENCE` | Expected `aud` for SPFx Bearer tokens (Application ID URI or API client ID) |
 | `AZURE_AD_ISSUER` / `AZURE_AD_JWKS_URI` | Optional overrides for JWT validation (defaults from tenant) |
 | `AZURE_AD_ALLOW_UNVERIFIED_JWT` | **Local stub / tests only** — skips JWKS crypto verify |
@@ -93,9 +93,9 @@ Local/dev: keep `MAIL_MAILER=log` or `array` (tests).
 3. Set `AZURE_AD_*` in `.env`.
 4. Create the person in `dc_user` (seed includes `district.admin@example.com` as District Admin).
 5. Visit `/login` → Entra authorize → callback exchanges the code → **email claim** → `User::findActiveByEmail`.
-6. After a successful match, the app reads directory title from the Entra ID **`jobTitle`** claim (Token configuration optional ID-token claim). If that claim is absent, it reads Microsoft Graph `GET /me` **`jobTitle`**. When the returned title differs from `dc_user.title`, the user record is updated. If Entra sends no title, the stored value is left unchanged.
+6. After a successful match, the app reads directory title from the Entra ID **`jobTitle`** claim (Token configuration optional ID-token claim). Silent SSO often omits that optional claim, so login also requests Graph **`User.Read`** and reads `GET /me` **`jobTitle`**. When the returned title differs from `dc_user.title`, the user record is updated. If Entra sends no title, the stored value is left unchanged.
 
-Missing or disabled users see "contact district admin." No Entra OID is written to the database. Add the optional ID-token claim `jobTitle` (and Graph `User.Read`) so sign-in can refresh Title.
+Missing or disabled users see "contact district admin." No Entra OID is written to the database. Grant the app registration delegated Microsoft Graph **`User.Read`** and consent it. Optionally add the ID-token optional claim `jobTitle`.
 
 After deploying this change, run `php artisan migrate --force` so `dc_user.title` exists on the production database.
 

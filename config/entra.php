@@ -11,7 +11,9 @@ return [
     | Users are bound by email claim (or email-shaped UPN) to dc_user.
     | Do NOT store Entra object IDs on dc_user.
     | On login, directory title is read from the `jobTitle` ID-token claim when present,
-    | otherwise from Microsoft Graph GET /me `jobTitle`. A missing title leaves dc_user.title unchanged.
+    | otherwise from Microsoft Graph GET /me `jobTitle` using a User.Read access token.
+    | Silent SSO often omits optional ID-token claims; User.Read is required for that path.
+    | A missing title leaves dc_user.title unchanged.
     |
     */
 
@@ -21,11 +23,13 @@ return [
     'redirect_uri' => env('AZURE_AD_REDIRECT_URI', env('APP_URL').'/auth/entra/callback'),
 
     /*
-    | Scopes requested during interactive login.
+    | Scopes requested during interactive and silent login.
+    | EntraOidcClient always adds Graph User.Read so /me can return jobTitle
+    | when the ID token omits the optional jobTitle claim (common on silent SSO).
     */
     'scopes' => array_filter(array_map('trim', explode(' ', env(
         'AZURE_AD_SCOPES',
-        'openid profile email offline_access'
+        'openid profile email offline_access User.Read'
     )))),
 
     /*
