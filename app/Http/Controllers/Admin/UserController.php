@@ -79,7 +79,7 @@ class UserController extends Controller
     }
 
     /**
-     * @return array{first_name: string, last_name: string, email: string, display_name: string, is_disabled: bool, is_district_admin: bool}
+     * @return array{first_name: string, last_name: string, email: string, display_name: string, title: ?string, is_disabled: bool, is_district_admin: bool}
      */
     private function validated(Request $request, ?User $existing = null): array
     {
@@ -93,6 +93,7 @@ class UserController extends Controller
                 Rule::unique('dc_user', 'email')->ignore($existing?->id),
             ],
             'display_name' => ['nullable', 'string', 'max:120'],
+            'title' => ['nullable', 'string', 'max:128'],
             'is_disabled' => ['sometimes', 'boolean'],
             'is_district_admin' => ['sometimes', 'boolean'],
         ]);
@@ -104,11 +105,14 @@ class UserController extends Controller
             $display = "{$first} {$last}";
         }
 
+        $title = trim((string) ($validated['title'] ?? ''));
+
         return [
             'first_name' => $first,
             'last_name' => $last,
             'email' => strtolower(trim($validated['email'])),
             'display_name' => $display,
+            'title' => $title !== '' ? $title : null,
             'is_disabled' => $request->boolean('is_disabled'),
             'is_district_admin' => $request->boolean('is_district_admin'),
         ];

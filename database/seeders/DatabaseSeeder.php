@@ -64,6 +64,7 @@ class DatabaseSeeder extends Seeder
                 'first_name' => 'District',
                 'last_name' => 'Admin',
                 'display_name' => 'District Admin',
+                'title' => null,
                 'is_disabled' => false,
                 'is_district_admin' => true,
             ]

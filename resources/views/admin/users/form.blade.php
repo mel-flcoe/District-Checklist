@@ -40,6 +40,10 @@
         <label for="display_name">Display name</label>
         <input id="display_name" name="display_name" type="text" maxlength="120" value="{{ old('display_name', $user->display_name) }}" placeholder="Defaults to first + last">
 
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" maxlength="128" value="{{ old('title', $user->title) }}" placeholder="Directory job title">
+        <p class="muted" style="margin-top:0.35rem;">Updated from Entra ID on sign-in when Microsoft returns a different job title.</p>
+
         <div class="check-row">
             <input id="is_district_admin" name="is_district_admin" type="checkbox" value="1" @checked(old('is_district_admin', $user->is_district_admin))>
             <label for="is_district_admin">District Admin (app-managed)</label>

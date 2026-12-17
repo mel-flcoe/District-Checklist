@@ -28,6 +28,9 @@
                 <tr>
                     <td>
                         <strong>{{ $assignment->user?->display_name }}</strong>
+                        @if ($assignment->user?->title)
+                            <div class="muted" style="font-size:0.85rem;">{{ $assignment->user->title }}</div>
+                        @endif
                         <div class="muted" style="font-size:0.85rem;">{{ $assignment->user?->email }}</div>
                     </td>
                     <td>{{ $assignment->role?->name }} ({{ $assignment->role?->scope }})</td>
