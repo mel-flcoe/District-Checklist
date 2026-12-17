@@ -80,6 +80,7 @@
             <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'upcoming']) }}" target="_blank" rel="noopener">Preview digest (no past due)</a>
             <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'past-due']) }}" target="_blank" rel="noopener">Preview digest (past due)</a>
             <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'school-status']) }}" target="_blank" rel="noopener">Preview school-status list</a>
+            <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'combined']) }}" target="_blank" rel="noopener">Preview full user digest</a>
             <a class="dc-btn secondary" href="{{ route('admin.dashboard') }}">Cancel</a>
         </div>
     </form>

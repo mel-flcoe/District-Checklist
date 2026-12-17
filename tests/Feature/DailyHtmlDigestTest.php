@@ -235,7 +235,9 @@ class DailyHtmlDigestTest extends TestCase
             ->assertOk()
             ->assertSee('Pending Tasks: Riverside School District', false)
             ->assertDontSee('PAST DUE -', false)
-            ->assertSee('Dec 18, 2026', false);
+            ->assertSee('Dec 18, 2026', false)
+            ->assertSee('Dec 17, 2026', false)
+            ->assertDontSee('2026-12-17', false);
 
         $this->actingAs($admin)
             ->get(route('admin.settings.digest-preview', ['scenario' => 'past-due']))
@@ -249,16 +251,24 @@ class DailyHtmlDigestTest extends TestCase
             ->assertOk()
             ->assertSee('Open tasks at your school (other roles)', false)
             ->assertSee('Counselor caseload review', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.digest-preview', ['scenario' => 'combined']))
+            ->assertOk()
+            ->assertSee('PAST DUE - Pending Tasks: Riverside School District', false)
+            ->assertSee('Your assigned tasks', false)
+            ->assertSee('Open tasks at your school (other roles)', false)
+            ->assertDontSee('2026-12-17', false);
     }
 
     public function test_my_tasks_displays_formatted_due_dates(): void
     {
-        $this->openInstance('Format me', '2026-03-15', $this->school);
+        $this->openInstance('Format me', '2026-03-05', $this->school);
 
         $this->actingAs($this->user)
             ->get(route('school.my-tasks'))
             ->assertOk()
-            ->assertSee('Mar 15, 2026', false);
+            ->assertSee('Mar 05, 2026', false);
     }
 
     private function openInstance(

@@ -72,7 +72,7 @@ class ReminderDigestMail extends Mailable
                 'organizationName' => $settings->organizationName(),
                 'introHtml' => $settings->introHtml(),
                 'recipientName' => $this->recipient->display_name ?: $this->recipient->first_name,
-                'digestDate' => DateDisplay::format($this->digestDate),
+                'digestDateDisplay' => DateDisplay::format($this->digestDate),
                 'emailSubject' => $this->subjectLine(),
                 'ownRows' => $this->mapRows($this->ownTasks),
                 'schoolStatusRows' => $this->mapRows($this->schoolStatusTasks),

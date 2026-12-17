@@ -16,9 +16,9 @@ final class DateDisplay
         }
 
         if ($date instanceof CarbonInterface) {
-            return $date->format('M j, Y');
+            return $date->format('M d, Y');
         }
 
-        return \Carbon\Carbon::parse($date)->format('M j, Y');
+        return \Carbon\Carbon::parse($date)->format('M d, Y');
     }
 }

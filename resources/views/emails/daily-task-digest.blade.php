@@ -15,7 +15,7 @@
 
         <div style="margin:0 0 20px;">{!! $introHtml !!}</div>
 
-        <p style="margin:0 0 12px;font-weight:600;">{{ $organizationName }} — {{ $digestDate }}</p>
+        <p style="margin:0 0 12px;font-weight:600;">{{ $organizationName }} — {{ $digestDateDisplay }}</p>
 
         @if ($ownRows !== [])
             <p style="margin:0 0 8px;font-weight:600;font-size:14px;">Your assigned tasks</p>

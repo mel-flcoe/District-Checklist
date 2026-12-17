@@ -76,12 +76,12 @@ class SettingsController extends Controller
     }
 
     /**
-     * Query `scenario`: `upcoming`, `past-due`, or `school-status` (viewer section).
+     * Query `scenario`: `upcoming`, `past-due`, `school-status`, or `combined`.
      */
     public function digestPreview(Request $request, DigestSettings $digest): Response
     {
         $scenario = $request->query('scenario', 'past-due');
-        if (! in_array($scenario, ['upcoming', 'past-due', 'school-status'], true)) {
+        if (! in_array($scenario, ['upcoming', 'past-due', 'school-status', 'combined'], true)) {
             $scenario = 'past-due';
         }
 
@@ -95,34 +95,37 @@ class SettingsController extends Controller
         $sampleRole = new Role(['name' => 'Principal']);
         $otherRole = new Role(['name' => 'Counselor']);
 
-        [$ownTasks, $schoolStatusTasks, $hasPastDue] = match ($scenario) {
+        [$ownTasks, $schoolStatusTasks] = match ($scenario) {
             'upcoming' => [
                 [
                     $this->previewTask(1001, 'Review safety checklist', '2026-12-18', $sampleRole),
                     $this->previewTask(1002, 'Plan professional development', '2026-12-20', $sampleRole),
                 ],
                 [],
-                false,
             ],
             'school-status' => [
                 [],
                 [
                     $this->previewTask(2001, 'Counselor caseload review', '2026-12-19', $otherRole),
                 ],
-                false,
+            ],
+            'combined' => [
+                [
+                    $this->previewTask(1001, 'Submit attendance report', '2026-12-16', $sampleRole),
+                    $this->previewTask(1002, 'Review safety checklist', '2026-12-20', $sampleRole),
+                ],
+                [
+                    $this->previewTask(2001, 'Counselor caseload review', '2026-12-19', $otherRole),
+                ],
             ],
             default => [
                 [
+                    $this->previewTask(1001, 'Submit attendance report', '2026-12-16', $sampleRole),
                     $this->previewTask(1002, 'Review safety checklist', '2026-12-20', $sampleRole),
                 ],
                 [],
-                true,
             ],
         };
-
-        if ($scenario === 'past-due') {
-            array_unshift($ownTasks, $this->previewTask(1001, 'Submit attendance report', '2026-12-16', $sampleRole));
-        }
 
         $hasPastDue = ReminderDigestMail::tasksIncludePastDue(
             array_merge($ownTasks, $schoolStatusTasks),
