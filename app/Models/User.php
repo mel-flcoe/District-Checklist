@@ -87,6 +87,14 @@ class User extends Authenticatable
     }
 
     /**
+     * First screen after Entra sign-in when no intended URL is stored.
+     */
+    public function postLoginRouteName(): string
+    {
+        return $this->canViewDistrictAdmin() ? 'admin.dashboard' : 'home';
+    }
+
+    /**
      * Only District Admin may change district admin data.
      */
     public function canEditDistrictAdmin(): bool

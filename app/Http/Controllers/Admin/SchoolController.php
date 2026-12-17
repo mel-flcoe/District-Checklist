@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\School;
 use App\Models\User;
 use App\Services\Branding;
+use App\Services\Admin\AdminDashboardService;
 use App\Support\ManagedSchoolFilter;
 use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
@@ -37,8 +38,12 @@ class SchoolController extends Controller
         ]);
     }
 
-    public function show(Request $request, Branding $branding, School $school): View
-    {
+    public function show(
+        Request $request,
+        Branding $branding,
+        School $school,
+        AdminDashboardService $dashboard,
+    ): View {
         $showInactive = ShowInactive::fromRequest($request);
         $school->load('manager');
 
@@ -52,6 +57,7 @@ class SchoolController extends Controller
         return view('admin.schools.show', [
             'branding' => $branding,
             'school' => $school,
+            'tasks' => $dashboard->schoolOpenTasks($school),
             'assignments' => $assignments,
             'showInactive' => $showInactive,
         ]);

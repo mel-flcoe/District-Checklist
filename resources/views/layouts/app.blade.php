@@ -189,7 +189,10 @@
         .dc-table a.dc-link { color: var(--dc-accent); text-decoration: none; font-weight: 600; }
         .dc-table a.dc-link:hover { text-decoration: underline; }
         .dc-table a.dc-school-name { color: var(--dc-accent); text-decoration: none; font-weight: 400; }
+        .dc-table a.dc-school-name--active { font-weight: 700; }
         .dc-table a.dc-school-name:hover { text-decoration: underline; }
+        .dc-past-due-warning-icon { vertical-align: middle; margin-right: 0.35rem; }
+        .dc-past-due-due-date { color: var(--dc-danger); font-weight: 600; }
         .dc-detail {
             display: grid;
             gap: 0.65rem;
