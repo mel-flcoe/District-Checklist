@@ -24,7 +24,7 @@ class CsvImportController extends Controller
     public function store(Request $request, CsvImportService $imports): RedirectResponse
     {
         $validated = $request->validate([
-            'kind' => ['required', 'in:schools,users,tasks'],
+            'kind' => ['required', 'in:schools,users,tasks,assignments'],
             'csv_file' => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
         ]);
 
