@@ -108,7 +108,7 @@ Routes:
 - Runtime setting: `dc_setting.logo_path` (seeded to `images/logo-placeholder.svg`).
 - District Admins can change it under **Admin → Branding** (path/URL or image upload to the public disk).
 - Consumed by Blade layout (`resources/views/layouts/app.blade.php`) and `App\Mail\SampleDigestMail` / `emails.digest-sample`.
-- Uploads are stored as `storage/branding/...` (`Branding` resolves via the public disk).
+- Uploads are stored on the public disk as `storage/app/public/branding/...`. The public URL is `/storage/branding/...` (`Branding` resolves via the public disk). Laravel serves that URL from `PublicBrandingLogoController`, so the header and email logo work even when `php artisan storage:link` has not been run. `storage:link` is still optional; if `public/storage` exists, Apache can serve the file directly.
 
 ## Task engine & school UX
 

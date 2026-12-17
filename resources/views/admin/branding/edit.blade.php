@@ -7,8 +7,9 @@
 
     <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">Branding logo</h1>
     <p class="muted" style="max-width:40rem;line-height:1.5;">
-        Logo appears in the app header and email templates. Upload a file (stored under public disk as
-        <code>storage/branding/…</code>) or set a path/URL. No secrets belong here.
+        Logo appears in the app header and email templates. Upload a file (saved as
+        <code>storage/branding/…</code> and served at that URL under the site root) or set a path/URL.
+        No secrets belong here.
     </p>
 
     @if ($errors->any())

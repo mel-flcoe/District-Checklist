@@ -82,6 +82,8 @@ php artisan key:generate --force   # first deploy only; do not rotate casually
 php artisan migrate --force
 # php artisan db:seed --force     # only when intentionally seeding
 
+# Optional: storage:link lets Apache serve public-disk files itself.
+# Branding logos are served by Laravel at /storage/branding/… even if the symlink is missing.
 php artisan storage:link
 php artisan config:cache
 php artisan route:cache
@@ -167,7 +169,7 @@ Prefer Microsoft Graph **or** M365 SMTP:
 | `BRANDING_LOGO_PATH` | Path under `public/` or absolute `https://` URL |
 | `BRANDING_LOGO_ALT` / `BRANDING_ORG_NAME` | Alt text and org name |
 
-Runtime override: District Admin → Admin → Branding (`dc_setting.logo_path`). Uploads land on the public disk (`storage/app/public` → `public/storage`).
+Runtime override: District Admin → Admin → Branding (`dc_setting.logo_path`). Uploads land on the public disk at `storage/app/public/branding/…` (outside DocumentRoot). The public URL is `/storage/branding/…`. Laravel serves that URL when `public/storage` is missing; `php artisan storage:link` remains optional so Apache can serve the same files from the symlink.
 
 ---
 
@@ -185,6 +187,7 @@ cd /var/www/district-checklist
 sudo chown -R deploy:www-data storage bootstrap/cache
 sudo find storage bootstrap/cache -type d -exec chmod 775 {} \;
 sudo find storage bootstrap/cache -type f -exec chmod 664 {} \;
+# Optional for branding logos (Laravel serves /storage/branding/… without it):
 php artisan storage:link
 ```
 
@@ -225,7 +228,7 @@ Ensure the cron user can read `.env` and write `storage/`. Queue workers are onl
 
 1. `https://{host}/up` — health endpoint
 2. `/login` → Entra → callback → session (test user must exist in `dc_user`)
-3. Logo appears in header (branding path or upload)
+3. Logo appears in header (branding path or upload). Open the uploaded file URL (`/storage/branding/…`); it should return the image, not 404.
 4. `GET /api/me/tasks` with a valid Bearer token from an allowlisted origin (or non-browser client)
 5. Confirm cron: `schedule:list` and log lines after 05:15 / 07:00 Eastern
 

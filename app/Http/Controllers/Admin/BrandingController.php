@@ -29,7 +29,8 @@ class BrandingController extends Controller
 
         if ($request->hasFile('logo_upload')) {
             $stored = $request->file('logo_upload')->store('branding', 'public');
-            // Branding resolves storage/… via the public disk.
+            // logoUrl() is /storage/{path}. PublicBrandingLogoController serves that
+            // URL from storage/app/public when public/storage is not linked.
             Setting::setValue('logo_path', 'storage/'.$stored);
         } elseif (array_key_exists('logo_path', $validated) && filled($validated['logo_path'])) {
             Setting::setValue('logo_path', trim($validated['logo_path']));
