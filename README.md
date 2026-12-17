@@ -152,8 +152,17 @@ Protected by `auth` + `district.admin` middleware (`dc_user.is_district_admin`).
 | `GET /admin/schools/{school}/print` | Printable uncompleted pending / due-soon / past-due report |
 | `/admin/schools`, `/admin/tasks`, `/admin/users`, `/admin/roles`, `/admin/assignments` | CRUD (soft deactivate/disable where applicable) |
 | `GET|PUT /admin/branding` | Logo path or upload → `dc_setting.logo_path` |
+| `GET|POST /admin/import`, `GET /admin/import/template/{kind}` | CSV import for schools, users, and task definitions |
 
 Task create/update goes through `TaskDefinitionService` (materializes instances).
+
+CSV headers (case-insensitive; UTF-8; comma or semicolon):
+
+- **Schools:** required `name`; optional `code`, `is_active`, `sort_order`. Match existing rows by `code` when present, otherwise exact `name`.
+- **Users:** required `first_name`, `last_name`, `email`; optional `display_name`, `is_disabled`, `is_district_admin`. Match by email. Do **not** include Entra object IDs. `is_district_admin` is the app-managed flag.
+- **Tasks:** required `title`, `target_role`, `completion_mode`, `school_target_mode`, `anchor_due_date`, `recurrence`; optional `description`, `school_codes` (semicolon-separated), `recurrence_end_date`, `horizon_months`, `is_active`. Each valid row creates a district-origin definition and materializes instances.
+
+Valid rows are saved. Invalid rows are skipped and listed with the CSV line number.
 
 ## SharePoint Option B — SPFx + `GET /api/me/tasks`
 
