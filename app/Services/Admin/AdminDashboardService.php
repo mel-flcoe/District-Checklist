@@ -139,11 +139,18 @@ class AdminDashboardService
     }
 
     /**
-     * Print report: open pending + past due (not completed/cancelled) for one school.
+     * Open pending, due soon, and past due tasks for one school (due date ascending).
      *
-     * @return Collection<int, array{title: string, due_date: string, display_status: string, origin: string, completion_mode: string}>
+     * @return Collection<int, array{
+     *     title: string,
+     *     due_date: string,
+     *     due_date_is_past_due: bool,
+     *     display_status: string,
+     *     origin: string,
+     *     completion_mode: string
+     * }>
      */
-    public function schoolPrintReport(School $school, ?CarbonInterface $today = null): Collection
+    public function schoolOpenTasks(School $school, ?CarbonInterface $today = null): Collection
     {
         $today = $today ?? now('America/New_York');
 
@@ -161,6 +168,7 @@ class AdminDashboardService
                     'due_date' => DateDisplay::format($instance->due_date) !== '—'
                     ? DateDisplay::format($instance->due_date)
                     : '',
+                    'due_date_is_past_due' => $status === TaskDisplayStatus::PAST_DUE,
                     'display_status' => $status,
                     'origin' => $instance->origin,
                     'completion_mode' => $instance->completion_mode,

@@ -46,7 +46,10 @@
             @forelse ($schools as $school)
                 <tr>
                     <td>
-                        <a class="dc-school-name" href="{{ route('admin.schools.show', $school) }}">{{ $school->name }}</a>
+                        <a
+                            class="dc-school-name @if ($school->is_active) dc-school-name--active @endif"
+                            href="{{ route('admin.schools.show', $school) }}"
+                        >{{ $school->name }}</a>
                     </td>
                     <td>{{ $school->code ?: '—' }}</td>
                     <td>{{ $school->manager?->display_name ?: '—' }}</td>

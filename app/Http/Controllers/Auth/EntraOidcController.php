@@ -84,7 +84,7 @@ class EntraOidcController extends Controller
         Auth::login($user, remember: false);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        return redirect()->intended(route($user->postLoginRouteName()));
     }
 
     public function logout(Request $request): RedirectResponse

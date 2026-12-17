@@ -18,7 +18,7 @@ class SchoolReportController extends Controller
         return view('admin.reports.school-print', [
             'branding' => $branding,
             'school' => $school,
-            'tasks' => $dashboard->schoolPrintReport($school),
+            'tasks' => $dashboard->schoolOpenTasks($school),
             'generatedAt' => now('America/New_York'),
         ]);
     }

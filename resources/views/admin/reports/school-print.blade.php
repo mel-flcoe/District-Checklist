@@ -34,8 +34,8 @@
             <tbody>
                 @foreach ($tasks as $task)
                     <tr class="row-{{ $task['display_status'] }}">
-                        <td><strong>{{ $task['title'] }}</strong></td>
-                        <td>{{ $task['due_date'] }}</td>
+                        <td>@include('admin.partials.open-task-title', ['task' => $task])</td>
+                        <td>@include('admin.partials.open-task-due', ['task' => $task])</td>
                         <td><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
                         <td>{{ ucfirst($task['completion_mode']) }}</td>
                         <td>{{ ucfirst($task['origin']) }}</td>

@@ -22,6 +22,34 @@
         <div><dt>Active</dt><dd>{{ $school->is_active ? 'Yes' : 'No' }}</dd></div>
     </dl>
 
+    <h2 style="font-size:1.15rem;margin:1.5rem 0 0.5rem;">Open tasks</h2>
+    <p class="muted">Past due and upcoming open tasks for this school, sorted by due date.</p>
+
+    @if ($tasks->isEmpty())
+        <p class="muted">No open pending or past due tasks for this school.</p>
+    @else
+        <table class="dc-table" style="margin-top:1rem;">
+            <thead>
+                <tr>
+                    <th>Task</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                    <th>Origin</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($tasks as $task)
+                    <tr class="row-{{ $task['display_status'] }}">
+                        <td>@include('admin.partials.open-task-title', ['task' => $task])</td>
+                        <td>@include('admin.partials.open-task-due', ['task' => $task])</td>
+                        <td><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
+                        <td>{{ ucfirst($task['origin']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
     <h2 style="font-size:1.15rem;margin:1.5rem 0 0.5rem;">Users and roles</h2>
     <p class="muted">People associated with this school and the roles they hold here.</p>
 
