@@ -1,0 +1,78 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\ReminderDigestMail;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\Branding;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class BrandingHttpsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'app.url' => 'http://district-checklist.test',
+            'filesystems.disks.public.url' => 'http://district-checklist.test/storage',
+        ]);
+    }
+
+    public function test_stored_http_logo_url_is_served_as_https(): void
+    {
+        Setting::setValue('logo_path', 'http://cdn.example.org/logos/district.png');
+
+        $logoUrl = app(Branding::class)->logoUrl();
+
+        $this->assertSame('https://cdn.example.org/logos/district.png', $logoUrl);
+    }
+
+    public function test_generated_storage_logo_url_uses_https_when_app_url_is_http(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('branding/logo.png', 'bytes');
+        Setting::setValue('logo_path', 'storage/branding/logo.png');
+
+        $logoUrl = app(Branding::class)->logoUrl();
+
+        $this->assertStringStartsWith('https://', $logoUrl);
+        $this->assertStringContainsString('/storage/branding/logo.png', $logoUrl);
+        $this->assertStringNotContainsString('http://', $logoUrl);
+    }
+
+    public function test_saving_http_logo_path_persists_https(): void
+    {
+        $admin = User::factory()->districtAdmin()->create();
+
+        $this->actingAs($admin)
+            ->put(route('admin.branding.update'), [
+                'logo_path' => 'http://assets.example.net/logo.svg',
+            ])
+            ->assertRedirect(route('admin.branding.edit'));
+
+        $this->assertSame(
+            'https://assets.example.net/logo.svg',
+            Setting::getValue('logo_path'),
+        );
+    }
+
+    public function test_digest_email_logo_src_uses_https(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('branding/digest-logo.png', 'fake-png-bytes');
+        Setting::setValue('logo_path', 'storage/branding/digest-logo.png');
+
+        $user = User::factory()->create();
+        $html = (new ReminderDigestMail($user, [], '2026-03-10'))->render();
+
+        $logoUrl = app(Branding::class)->logoUrl();
+        $this->assertStringStartsWith('https://', $logoUrl);
+        $this->assertStringContainsString($logoUrl, $html);
+    }
+}

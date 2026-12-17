@@ -42,14 +42,14 @@ class BrandingController extends Controller
             // URL from storage/app/public when public/storage is not linked.
             Setting::setValue('logo_path', 'storage/'.$stored);
         } elseif (array_key_exists('logo_path', $validated) && filled($validated['logo_path'])) {
-            Setting::setValue('logo_path', trim($validated['logo_path']));
+            Setting::setValue('logo_path', $branding->normalizeStoredPath($validated['logo_path']));
         }
 
         if ($request->hasFile('favicon_upload')) {
             $stored = $request->file('favicon_upload')->store('branding', 'public');
             Setting::setValue('favicon_path', 'storage/'.$stored);
         } elseif (array_key_exists('favicon_path', $validated) && filled($validated['favicon_path'])) {
-            Setting::setValue('favicon_path', trim($validated['favicon_path']));
+            Setting::setValue('favicon_path', $branding->normalizeStoredPath($validated['favicon_path']));
         }
 
         return redirect()

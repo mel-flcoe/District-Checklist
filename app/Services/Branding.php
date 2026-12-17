@@ -19,17 +19,52 @@ class Branding
         return $this->publicUrl($this->logoPath());
     }
 
+    /**
+     * Normalize a stored logo/favicon path so new saves do not retain http:// asset URLs.
+     */
+    public function normalizeStoredPath(string $path): string
+    {
+        $trimmed = trim($path);
+
+        if ($trimmed === '') {
+            return $trimmed;
+        }
+
+        if (Str::startsWith($trimmed, ['http://', 'https://', '//'])) {
+            return $this->ensureHttps($trimmed);
+        }
+
+        return $trimmed;
+    }
+
     private function publicUrl(string $path): string
     {
         if (Str::startsWith($path, ['http://', 'https://', '//'])) {
-            return $path;
+            return $this->ensureHttps($path);
         }
 
-        if (Str::startsWith($path, 'storage/')) {
-            return Storage::disk('public')->url(Str::after($path, 'storage/'));
+        $url = Str::startsWith($path, 'storage/')
+            ? Storage::disk('public')->url(Str::after($path, 'storage/'))
+            : asset($path);
+
+        if (Str::startsWith($url, '/')) {
+            $url = url($url);
         }
 
-        return asset($path);
+        return $this->ensureHttps($url);
+    }
+
+    private function ensureHttps(string $url): string
+    {
+        if (Str::startsWith($url, 'http://')) {
+            return 'https://'.Str::after($url, 'http://');
+        }
+
+        if (Str::startsWith($url, '//')) {
+            return 'https:'.$url;
+        }
+
+        return $url;
     }
 
     public function logoAlt(): string
