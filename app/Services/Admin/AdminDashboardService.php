@@ -139,8 +139,6 @@ class AdminDashboardService
     }
 
     /**
-     * Print report: open pending + past due (not completed/cancelled) for one school.
-     *
      * Open pending, due soon, and past due tasks for one school (due date ascending).
      *
      * @return Collection<int, array{
