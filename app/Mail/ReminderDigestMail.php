@@ -31,12 +31,29 @@ class ReminderDigestMail extends Mailable
         public bool $hasPastDue,
     ) {}
 
-    public function envelope(): Envelope
+    public function subjectLine(): string
     {
         $prefix = $this->hasPastDue ? 'PAST DUE - ' : '';
 
+        return "{$prefix}Pending Tasks: {$this->schoolName}";
+    }
+
+    public function envelope(): Envelope
+    {
         return new Envelope(
-            subject: "{$prefix}Pending Tasks: {$this->schoolName}",
+            subject: $this->subjectLine(),
+        );
+    }
+
+    /**
+     * @param  list<TaskInstance>  $tasks
+     */
+    public static function tasksIncludePastDue(array $tasks, string $digestDate): bool
+    {
+        $today = \Carbon\Carbon::parse($digestDate)->startOfDay();
+
+        return collect($tasks)->contains(
+            fn (TaskInstance $task) => $task->due_date && $task->due_date->copy()->startOfDay()->lt($today),
         );
     }
 
@@ -62,6 +79,7 @@ class ReminderDigestMail extends Mailable
                 'recipientName' => $this->recipient->display_name ?: $this->recipient->first_name,
                 'schoolName' => $this->schoolName,
                 'digestDate' => $this->digestDate,
+                'emailSubject' => $this->subjectLine(),
                 'rows' => $rows,
             ],
         );

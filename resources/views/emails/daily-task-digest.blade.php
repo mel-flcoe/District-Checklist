@@ -3,10 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Pending Tasks: {{ $schoolName }}</title>
+    <title>{{ $emailSubject }}</title>
 </head>
 <body style="font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#1a1a1a;line-height:1.5;margin:0;padding:24px;background:#f6f8fa;">
     <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #d8dee4;border-radius:8px;padding:24px;">
+        <p class="muted" style="margin:0 0 16px;font-size:13px;color:#57606a;"><strong style="color:#1a1a1a;">Subject:</strong> {{ $emailSubject }}</p>
+
         <img src="{{ $branding->logoUrl() }}" alt="{{ $branding->logoAlt() }}" style="max-height:64px;margin:0 0 16px;display:block;">
 
         <p style="margin:0 0 12px;">Hello {{ $recipientName }},</p>

@@ -115,6 +115,35 @@ class DailyHtmlDigestTest extends TestCase
         $this->assertSame('PAST DUE - Pending Tasks: North High', $mail->envelope()->subject);
     }
 
+    public function test_tasks_include_past_due_helper_matches_digest_date(): void
+    {
+        $past = $this->openInstance('Late', '2026-03-09', $this->school);
+        $upcoming = $this->openInstance('Soon', '2026-03-15', $this->school);
+
+        $digestDate = '2026-03-10';
+
+        $this->assertTrue(ReminderDigestMail::tasksIncludePastDue([$past, $upcoming], $digestDate));
+        $this->assertFalse(ReminderDigestMail::tasksIncludePastDue([$upcoming], $digestDate));
+    }
+
+    public function test_preview_scenarios_expose_expected_subjects(): void
+    {
+        $admin = User::factory()->districtAdmin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.digest-preview', ['scenario' => 'upcoming']))
+            ->assertOk()
+            ->assertSee('Subject:', false)
+            ->assertSee('Pending Tasks: North High', false)
+            ->assertDontSee('PAST DUE -', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.digest-preview', ['scenario' => 'past-due']))
+            ->assertOk()
+            ->assertSee('PAST DUE - Pending Tasks: North High', false)
+            ->assertSee('2026-12-16', false);
+    }
+
     public function test_digest_html_includes_https_task_links(): void
     {
         config(['app.url' => 'http://example.test']);

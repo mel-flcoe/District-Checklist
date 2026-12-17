@@ -77,7 +77,8 @@
             @if ($canEditAdmin)
                 <button class="dc-btn" type="submit">Save settings</button>
             @endif
-            <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview') }}" target="_blank" rel="noopener">Preview sample digest email</a>
+            <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'upcoming']) }}" target="_blank" rel="noopener">Preview digest (no past due)</a>
+            <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'past-due']) }}" target="_blank" rel="noopener">Preview digest (past due)</a>
             <a class="dc-btn secondary" href="{{ route('admin.dashboard') }}">Cancel</a>
         </div>
     </form>

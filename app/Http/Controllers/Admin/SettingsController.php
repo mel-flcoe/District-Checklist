@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ReminderDigestMail;
 use App\Models\Role;
 use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Branding;
 use App\Services\DigestSettings;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -73,8 +75,21 @@ class SettingsController extends Controller
             ->with('status', 'Settings saved. Logo URL: '.$branding->logoUrl());
     }
 
-    public function digestPreview(DigestSettings $digest, Branding $branding): Response
+    /**
+     * Sample HTML digest for admin preview.
+     *
+     * Query `scenario`: `upcoming` (no past-due tasks) or `past-due` (includes overdue).
+     */
+    public function digestPreview(Request $request, DigestSettings $digest): Response
     {
+        $scenario = $request->query('scenario', 'past-due');
+        if (! in_array($scenario, ['upcoming', 'past-due'], true)) {
+            $scenario = 'past-due';
+        }
+
+        $digestDate = '2026-12-17';
+        $schoolName = 'North High';
+
         $sampleUser = new User([
             'first_name' => 'Alex',
             'display_name' => 'Alex Sample',
@@ -83,31 +98,53 @@ class SettingsController extends Controller
 
         $sampleRole = new Role(['name' => 'Principal']);
 
-        $tasks = [
-            tap(new TaskInstance([
-                'title_snapshot' => 'Review safety checklist',
-                'due_date' => now()->addDays(3),
-            ]), function (TaskInstance $t) use ($sampleRole): void {
-                $t->id = 1001;
-                $t->setRelation('targetRole', $sampleRole);
-            }),
-            tap(new TaskInstance([
-                'title_snapshot' => 'Submit attendance report',
-                'due_date' => now()->subDay(),
-            ]), function (TaskInstance $t) use ($sampleRole): void {
-                $t->id = 1002;
-                $t->setRelation('targetRole', $sampleRole);
-            }),
-        ];
+        $tasks = $scenario === 'upcoming'
+            ? $this->previewTasksUpcoming($sampleRole)
+            : $this->previewTasksWithPastDue($sampleRole);
 
-        $html = (new \App\Mail\ReminderDigestMail(
+        $hasPastDue = ReminderDigestMail::tasksIncludePastDue($tasks, $digestDate);
+
+        $html = (new ReminderDigestMail(
             recipient: $sampleUser,
-            schoolName: $digest->organizationName(),
+            schoolName: $schoolName,
             tasks: $tasks,
-            digestDate: now($digest->timezone())->toDateString(),
-            hasPastDue: true,
+            digestDate: $digestDate,
+            hasPastDue: $hasPastDue,
         ))->render();
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    /**
+     * @return list<TaskInstance>
+     */
+    private function previewTasksUpcoming(Role $sampleRole): array
+    {
+        return [
+            $this->previewTask(1001, 'Review safety checklist', '2026-12-18', $sampleRole),
+            $this->previewTask(1002, 'Plan professional development', '2026-12-20', $sampleRole),
+        ];
+    }
+
+    /**
+     * @return list<TaskInstance>
+     */
+    private function previewTasksWithPastDue(Role $sampleRole): array
+    {
+        return [
+            $this->previewTask(1001, 'Submit attendance report', '2026-12-16', $sampleRole),
+            $this->previewTask(1002, 'Review safety checklist', '2026-12-20', $sampleRole),
+        ];
+    }
+
+    private function previewTask(int $id, string $title, string $dueDate, Role $role): TaskInstance
+    {
+        return tap(new TaskInstance([
+            'title_snapshot' => $title,
+            'due_date' => Carbon::parse($dueDate),
+        ]), function (TaskInstance $task) use ($id, $role): void {
+            $task->id = $id;
+            $task->setRelation('targetRole', $role);
+        });
     }
 }
