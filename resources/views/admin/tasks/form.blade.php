@@ -22,7 +22,7 @@
                 @csrf
                 <input type="hidden" name="kind" value="tasks">
                 <label for="task_csv_file">CSV file</label>
-                <input id="task_csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" required>
+                <input id="task_csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" required @disabled(! $canEditAdmin)>
                 <div class="actions">
                     @if ($canEditAdmin)
                         <button class="dc-btn" type="submit">Import district tasks</button>
@@ -52,13 +52,13 @@
         @endif
 
         <label for="title">Title</label>
-        <input id="title" name="title" type="text" maxlength="200" value="{{ old('title', $definition->title) }}" required>
+        <input id="title" name="title" type="text" maxlength="200" value="{{ old('title', $definition->title) }}" required @disabled(! $canEditAdmin)>
 
         <label for="description">Description</label>
-        <textarea id="description" name="description" rows="3">{{ old('description', $definition->description) }}</textarea>
+        <textarea id="description" name="description" rows="3" @disabled(! $canEditAdmin)>{{ old('description', $definition->description) }}</textarea>
 
         <label for="target_role_id">Target role</label>
-        <select id="target_role_id" name="target_role_id" required>
+        <select id="target_role_id" name="target_role_id" required @disabled(! $canEditAdmin)>
             @foreach ($roles as $role)
                 <option value="{{ $role->id }}" @selected((int) old('target_role_id', $definition->target_role_id) === (int) $role->id)>
                     {{ $role->name }} ({{ $role->scope }})
@@ -67,14 +67,14 @@
         </select>
 
         <label for="completion_mode">Completion mode</label>
-        <select id="completion_mode" name="completion_mode" required>
+        <select id="completion_mode" name="completion_mode" required @disabled(! $canEditAdmin)>
             <option value="school" @selected(old('completion_mode', $definition->completion_mode) === 'school')>School</option>
             <option value="individual" @selected(old('completion_mode', $definition->completion_mode) === 'individual')>Individual</option>
         </select>
 
         @php($targetMode = old('school_target_mode', $definition->school_target_mode))
         <label for="school_target_mode">School targeting</label>
-        <select id="school_target_mode" name="school_target_mode" required>
+        <select id="school_target_mode" name="school_target_mode" required @disabled(! $canEditAdmin)>
             <option value="all_schools" @selected($targetMode === 'all_schools')>All active schools</option>
             <option value="selected_schools" @selected($targetMode === 'selected_schools')>Selected schools</option>
         </select>
@@ -95,7 +95,7 @@
                             type="checkbox"
                             value="{{ $school->id }}"
                             @checked(in_array((int) $school->id, array_map('intval', old('school_ids', $selectedSchoolIds)), true))
-                            @disabled($targetMode === 'all_schools')
+                            @disabled($targetMode === 'all_schools' || ! $canEditAdmin)
                         >
                         <label for="school_{{ $school->id }}">{{ $school->name }}</label>
                     </div>
@@ -110,10 +110,11 @@
             type="date"
             value="{{ old('anchor_due_date', optional($definition->anchor_due_date)->toDateString()) }}"
             required
+            @disabled(! $canEditAdmin)
         >
 
         <label for="recurrence">Recurrence</label>
-        <select id="recurrence" name="recurrence" required>
+        <select id="recurrence" name="recurrence" required @disabled(! $canEditAdmin)>
             <option value="none" @selected(old('recurrence', $definition->recurrence ?? 'none') === 'none')>None</option>
             <option value="monthly" @selected(old('recurrence', $definition->recurrence) === 'monthly')>Monthly</option>
             <option value="yearly" @selected(old('recurrence', $definition->recurrence) === 'yearly')>Yearly</option>
@@ -125,10 +126,11 @@
             name="recurrence_end_date"
             type="date"
             value="{{ old('recurrence_end_date', optional($definition->recurrence_end_date)->toDateString()) }}"
+            @disabled(! $canEditAdmin)
         >
 
         <label for="horizon_months">Materialize horizon (months)</label>
-        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', $definition->horizon_months ?? 3) }}">
+        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', $definition->horizon_months ?? 3) }}" @disabled(! $canEditAdmin)>
 
         @include('admin.partials.toggle', [
             'id' => 'is_active',

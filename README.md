@@ -147,7 +147,7 @@ School creators **cannot** edit/delete district-origin definitions or instances.
 
 ## District Admin dashboard & CRUD
 
-Protected by `auth` + `district.admin` middleware. District Admin (`dc_user.is_district_admin`) may read and write. District View (`dc_user.is_district_view`) may open the same screens and is blocked from mutations on the server. Uses the shared Blade layout with logo and favicon. On/off settings use toggle switches; school multi-select stays checkboxes.
+Protected by `auth` + `district.admin` middleware. District Admin (`dc_user.is_district_admin`) may read and write. District View (`dc_user.is_district_view`) may open the same screens and is blocked from mutations on the server, including school-task create even when the user also holds a create-school-tasks role. Write controls are hidden for District View. Uses the shared Blade layout with logo and favicon. On/off settings use toggle switches; school multi-select stays checkboxes.
 
 | Route | Purpose |
 | --- | --- |

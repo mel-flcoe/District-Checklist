@@ -25,7 +25,7 @@
         @csrf
 
         <label for="kind">Import type</label>
-        <select id="kind" name="kind" required>
+        <select id="kind" name="kind" required @disabled(! $canEditAdmin)>
             @foreach ($catalog as $kind => $spec)
                 <option value="{{ $kind }}" @selected(old('kind', $result['kind'] ?? 'schools') === $kind)>
                     {{ $spec['label'] }}
@@ -34,7 +34,7 @@
         </select>
 
         <label for="csv_file">CSV file</label>
-        <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" required>
+        <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" required @disabled(! $canEditAdmin)>
 
         <div class="actions">
             @if ($canEditAdmin)

@@ -26,6 +26,9 @@ class AdminPagesDistrictViewTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.users.index'))
             ->assertOk()
+            ->assertSee('Import CSV')
+            ->assertSee('Add user')
+            ->assertSee('Create task')
             ->assertSee('First name')
             ->assertSee('Last name')
             ->assertSee('Pat')
@@ -235,15 +238,57 @@ class AdminPagesDistrictViewTest extends TestCase
         ]);
 
         $this->actingAs($viewer)->get(route('admin.dashboard'))->assertOk()->assertSee('Viewer High');
-        $this->actingAs($viewer)->get(route('admin.users.index'))->assertOk()->assertSee('Sam');
-        $this->actingAs($viewer)->get(route('admin.users.show', $user))->assertOk()->assertSee('View only');
-        $this->actingAs($viewer)->get(route('admin.schools.index'))->assertOk()->assertSee('Viewer High');
-        $this->actingAs($viewer)->get(route('admin.schools.show', $school))->assertOk()->assertSee('Sam');
-        $this->actingAs($viewer)->get(route('admin.tasks.index'))->assertOk();
-        $this->actingAs($viewer)->get(route('admin.roles.index'))->assertOk();
-        $this->actingAs($viewer)->get(route('admin.assignments.index'))->assertOk();
-        $this->actingAs($viewer)->get(route('admin.branding.edit'))->assertOk();
-        $this->actingAs($viewer)->get(route('admin.import.index'))->assertOk();
+        $this->actingAs($viewer)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('Sam')
+            ->assertDontSee('Import CSV')
+            ->assertDontSee('Create task')
+            ->assertDontSee('Add user')
+            ->assertDontSee('Disable</button>', false);
+        $this->actingAs($viewer)
+            ->get(route('admin.users.show', $user))
+            ->assertOk()
+            ->assertSee('View only')
+            ->assertDontSee('Save')
+            ->assertDontSee('Edit')
+            ->assertDontSee('Disable</button>', false);
+        $this->actingAs($viewer)
+            ->get(route('admin.schools.index'))
+            ->assertOk()
+            ->assertSee('Viewer High')
+            ->assertDontSee('Import CSV')
+            ->assertDontSee('Add school')
+            ->assertDontSee('Deactivate');
+        $this->actingAs($viewer)
+            ->get(route('admin.schools.show', $school))
+            ->assertOk()
+            ->assertSee('Sam')
+            ->assertSee('View only')
+            ->assertDontSee('Edit school')
+            ->assertDontSee('Disable</button>', false);
+        $this->actingAs($viewer)
+            ->get(route('admin.tasks.index'))
+            ->assertOk()
+            ->assertDontSee('Import CSV')
+            ->assertDontSee('Add district task');
+        $this->actingAs($viewer)
+            ->get(route('admin.roles.index'))
+            ->assertOk()
+            ->assertDontSee('Add role');
+        $this->actingAs($viewer)
+            ->get(route('admin.assignments.index'))
+            ->assertOk()
+            ->assertDontSee('Import CSV')
+            ->assertDontSee('Assign role');
+        $this->actingAs($viewer)
+            ->get(route('admin.branding.edit'))
+            ->assertOk()
+            ->assertDontSee('Save branding');
+        $this->actingAs($viewer)
+            ->get(route('admin.import.index'))
+            ->assertOk()
+            ->assertDontSee('Import CSV');
         $this->actingAs($viewer)->get(route('admin.schools.print', $school))->assertOk();
         $this->actingAs($viewer)->get(route('school.status'))->assertOk();
 
@@ -269,6 +314,42 @@ class AdminPagesDistrictViewTest extends TestCase
         $this->actingAs($viewer)
             ->put(route('admin.branding.update'), ['logo_path' => 'images/hacked.svg'])
             ->assertForbidden();
+    }
+
+    public function test_district_view_cannot_create_a_school_task_even_with_a_creator_role(): void
+    {
+        $viewer = User::factory()->districtView()->create();
+        $school = School::factory()->create();
+        $creatorRole = Role::factory()->schoolTaskCreator()->create(['name' => 'Creator']);
+        $targetRole = Role::factory()->create(['name' => 'Completer']);
+        UserRoleAssignment::query()->create([
+            'user_id' => $viewer->id,
+            'role_id' => $creatorRole->id,
+            'school_id' => $school->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertDontSee('Create task');
+
+        $this->actingAs($viewer)
+            ->post(route('school.tasks.store'), [
+                'title' => 'Blocked campus walkthrough',
+                'description' => 'Should not save',
+                'created_at_school_id' => $school->id,
+                'target_role_id' => $targetRole->id,
+                'completion_mode' => 'school',
+                'anchor_due_date' => '2026-04-15',
+                'recurrence' => 'none',
+                'horizon_months' => 3,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('dc_task_definition', [
+            'title' => 'Blocked campus walkthrough',
+        ]);
     }
 
     public function test_school_name_opens_school_page_with_users_and_roles(): void

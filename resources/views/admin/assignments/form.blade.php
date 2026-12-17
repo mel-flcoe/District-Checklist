@@ -32,7 +32,7 @@
         @endif
 
         <label for="user_id">User</label>
-        <select id="user_id" name="user_id" required>
+        <select id="user_id" name="user_id" required @disabled(! $canEditAdmin)>
             @foreach ($users as $user)
                 <option value="{{ $user->id }}" @selected((int) old('user_id', $assignment->user_id) === (int) $user->id)>
                     {{ $user->display_name }}@if ($user->title) — {{ $user->title }}@endif ({{ $user->email }})
@@ -41,7 +41,7 @@
         </select>
 
         <label for="role_id">Role</label>
-        <select id="role_id" name="role_id" required>
+        <select id="role_id" name="role_id" required @disabled(! $canEditAdmin)>
             @foreach ($roles as $role)
                 <option value="{{ $role->id }}" @selected((int) old('role_id', $assignment->role_id) === (int) $role->id)>
                     {{ $role->name }} ({{ $role->scope }})
@@ -50,7 +50,7 @@
         </select>
 
         <label for="school_id">School</label>
-        <select id="school_id" name="school_id">
+        <select id="school_id" name="school_id" @disabled(! $canEditAdmin)>
             <option value="">— None (district scope) —</option>
             @foreach ($schools as $school)
                 <option value="{{ $school->id }}" @selected((int) old('school_id', $assignment->school_id) === (int) $school->id)>

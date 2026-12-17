@@ -28,13 +28,13 @@
         @endif
 
         <label for="name">Name</label>
-        <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $school->name) }}" required>
+        <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $school->name) }}" required @disabled(! $canEditAdmin)>
 
         <label for="code">Code</label>
-        <input id="code" name="code" type="text" maxlength="20" value="{{ old('code', $school->code) }}">
+        <input id="code" name="code" type="text" maxlength="20" value="{{ old('code', $school->code) }}" @disabled(! $canEditAdmin)>
 
         <label for="sort_order">Sort order</label>
-        <input id="sort_order" name="sort_order" type="number" value="{{ old('sort_order', $school->sort_order) }}">
+        <input id="sort_order" name="sort_order" type="number" value="{{ old('sort_order', $school->sort_order) }}" @disabled(! $canEditAdmin)>
 
         @include('admin.partials.toggle', [
             'id' => 'is_active',

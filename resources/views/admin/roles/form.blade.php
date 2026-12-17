@@ -28,16 +28,16 @@
         @endif
 
         <label for="name">Name</label>
-        <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $role->name) }}" required>
+        <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $role->name) }}" required @disabled(! $canEditAdmin)>
 
         <label for="scope">Scope</label>
-        <select id="scope" name="scope" required>
+        <select id="scope" name="scope" required @disabled(! $canEditAdmin)>
             <option value="school" @selected(old('scope', $role->scope) === 'school')>School</option>
             <option value="district" @selected(old('scope', $role->scope) === 'district')>District</option>
         </select>
 
         <label for="description">Description</label>
-        <textarea id="description" name="description" rows="3">{{ old('description', $role->description) }}</textarea>
+        <textarea id="description" name="description" rows="3" @disabled(! $canEditAdmin)>{{ old('description', $role->description) }}</textarea>
 
         @include('admin.partials.toggle', [
             'id' => 'can_complete_own',

@@ -52,15 +52,10 @@ class SchoolTaskController extends Controller
     public function store(
         Request $request,
         TaskDefinitionService $definitions,
-        UserAuthorization $auth,
     ): RedirectResponse {
         $user = $request->user();
-        if ($user?->is_district_view && ! $user->is_district_admin) {
-            $caps = $auth->capabilities($user);
-            $schoolId = (int) $request->input('created_at_school_id');
-            if (! $caps['can_create_school_tasks'] || ! in_array($schoolId, $caps['school_ids_create'], true)) {
-                throw new HttpException(403, 'District View cannot create school tasks.');
-            }
+        if ($user?->is_district_view) {
+            throw new HttpException(403, 'District View cannot create school tasks.');
         }
 
         $validated = $request->validate([

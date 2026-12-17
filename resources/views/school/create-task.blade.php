@@ -16,17 +16,18 @@
         </ul>
     @endif
 
+    @php($canCreateSchoolTask = ! ($capabilities['is_district_view'] ?? false))
     <form class="dc-form" method="post" action="{{ route('school.tasks.store') }}">
         @csrf
 
         <label for="title">Title</label>
-        <input id="title" name="title" type="text" maxlength="200" value="{{ old('title') }}" required>
+        <input id="title" name="title" type="text" maxlength="200" value="{{ old('title') }}" required @disabled(! $canCreateSchoolTask)>
 
         <label for="description">Description</label>
-        <textarea id="description" name="description" rows="3">{{ old('description') }}</textarea>
+        <textarea id="description" name="description" rows="3" @disabled(! $canCreateSchoolTask)>{{ old('description') }}</textarea>
 
         <label for="created_at_school_id">School</label>
-        <select id="created_at_school_id" name="created_at_school_id" required>
+        <select id="created_at_school_id" name="created_at_school_id" required @disabled(! $canCreateSchoolTask)>
             @foreach ($schools as $school)
                 <option value="{{ $school->id }}" @selected((int) old('created_at_school_id') === (int) $school->id)>
                     {{ $school->name }}
@@ -35,7 +36,7 @@
         </select>
 
         <label for="target_role_id">Target role</label>
-        <select id="target_role_id" name="target_role_id" required>
+        <select id="target_role_id" name="target_role_id" required @disabled(! $canCreateSchoolTask)>
             @foreach ($roles as $role)
                 <option value="{{ $role->id }}" @selected((int) old('target_role_id') === (int) $role->id)>
                     {{ $role->name }} ({{ $role->scope }})
@@ -44,29 +45,31 @@
         </select>
 
         <label for="completion_mode">Completion mode</label>
-        <select id="completion_mode" name="completion_mode" required>
+        <select id="completion_mode" name="completion_mode" required @disabled(! $canCreateSchoolTask)>
             <option value="school" @selected(old('completion_mode', 'school') === 'school')>School — one completion clears for the school</option>
             <option value="individual" @selected(old('completion_mode') === 'individual')>Individual — each assignee must complete</option>
         </select>
 
         <label for="anchor_due_date">Due date (must be future)</label>
-        <input id="anchor_due_date" name="anchor_due_date" type="date" value="{{ old('anchor_due_date') }}" required>
+        <input id="anchor_due_date" name="anchor_due_date" type="date" value="{{ old('anchor_due_date') }}" required @disabled(! $canCreateSchoolTask)>
 
         <label for="recurrence">Recurrence (fixed calendar)</label>
-        <select id="recurrence" name="recurrence" required>
+        <select id="recurrence" name="recurrence" required @disabled(! $canCreateSchoolTask)>
             <option value="none" @selected(old('recurrence', 'none') === 'none')>None</option>
             <option value="monthly" @selected(old('recurrence') === 'monthly')>Monthly</option>
             <option value="yearly" @selected(old('recurrence') === 'yearly')>Yearly</option>
         </select>
 
         <label for="recurrence_end_date">Recurrence end (optional)</label>
-        <input id="recurrence_end_date" name="recurrence_end_date" type="date" value="{{ old('recurrence_end_date') }}">
+        <input id="recurrence_end_date" name="recurrence_end_date" type="date" value="{{ old('recurrence_end_date') }}" @disabled(! $canCreateSchoolTask)>
 
         <label for="horizon_months">Materialize horizon (months)</label>
-        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', 3) }}">
+        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', 3) }}" @disabled(! $canCreateSchoolTask)>
 
         <div class="actions">
-            <button class="dc-btn" type="submit">Create task</button>
+            @if ($canCreateSchoolTask)
+                <button class="dc-btn" type="submit">Create task</button>
+            @endif
             <a class="dc-btn secondary" href="{{ route('school.my-tasks') }}">Cancel</a>
         </div>
     </form>

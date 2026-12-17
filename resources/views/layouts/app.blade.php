@@ -308,7 +308,7 @@
                 @if ($navCaps['can_view_school_status'] || $navCaps['can_view_district_admin'])
                     <a class="dc-link" href="{{ route('school.status') }}">School status</a>
                 @endif
-                @if ($navCaps['can_create_school_tasks'] || $navCaps['is_district_admin'] || $navCaps['is_district_view'])
+                @if ($navCaps['can_create_school_tasks'] && ! $navCaps['is_district_view'])
                     <a class="dc-link" href="{{ route('school.tasks.create') }}">Create task</a>
                 @endif
                 @if ($navCaps['can_view_district_admin'])
