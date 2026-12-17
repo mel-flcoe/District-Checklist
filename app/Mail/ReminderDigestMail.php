@@ -2,64 +2,121 @@
 
 namespace App\Mail;
 
+use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Branding;
-use App\Services\Notifications\ReminderBucket;
+use App\Services\DigestSettings;
+use App\Services\Notifications\DigestMailPresentation;
+use App\Support\DateDisplay;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Str;
 
 /**
- * One daily digest email listing incomplete tasks by reminder bucket.
- * Logo comes from Branding / dc_setting.logo_path.
+ * One daily HTML digest email per user (assigned tasks + optional school-status list).
  */
 class ReminderDigestMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    private DigestMailPresentation $presentation;
+
     /**
-     * @param  list<array{task: \App\Models\TaskInstance, bucket: string}>  $lines
+     * @param  list<TaskInstance>  $ownTasks
+     * @param  list<TaskInstance>  $schoolStatusTasks
      */
     public function __construct(
         public User $recipient,
-        public array $lines,
+        public array $ownTasks,
+        public array $schoolStatusTasks,
         public string $digestDate,
-    ) {}
+        public bool $hasPastDue,
+    ) {
+        $this->presentation = new DigestMailPresentation(
+            $recipient,
+            $ownTasks,
+            $schoolStatusTasks,
+            $digestDate,
+            $hasPastDue,
+        );
+    }
+
+    public function subjectLine(): string
+    {
+        return $this->presentation->subjectLine();
+    }
 
     public function envelope(): Envelope
     {
-        $org = app(Branding::class)->organizationName();
-        $count = count($this->lines);
-
         return new Envelope(
-            subject: "{$org} — {$count} task reminder".($count === 1 ? '' : 's')." ({$this->digestDate})",
+            subject: $this->subjectLine(),
+            cc: $this->presentation->managerCcAddresses(),
+        );
+    }
+
+    /**
+     * @param  list<TaskInstance>  $tasks
+     */
+    public static function tasksIncludePastDue(array $tasks, string $digestDate): bool
+    {
+        $today = Carbon::parse($digestDate)->startOfDay();
+
+        return collect($tasks)->contains(
+            fn (TaskInstance $task) => $task->due_date && $task->due_date->copy()->startOfDay()->lt($today),
         );
     }
 
     public function content(): Content
     {
-        $grouped = [];
-        foreach (ReminderBucket::ALL as $bucket) {
-            $grouped[$bucket] = [];
-        }
-
-        foreach ($this->lines as $line) {
-            $grouped[$line['bucket']][] = $line['task'];
-        }
-
-        $grouped = array_filter($grouped, fn (array $tasks) => $tasks !== []);
+        $settings = app(DigestSettings::class);
 
         return new Content(
-            markdown: 'emails.reminder-digest',
+            view: 'emails.daily-task-digest',
             with: [
                 'branding' => app(Branding::class),
-                'recipientName' => $this->recipient->display_name ?: $this->recipient->first_name,
-                'digestDate' => $this->digestDate,
-                'grouped' => $grouped,
-                'appUrl' => config('app.url'),
+                'organizationName' => $settings->organizationName(),
+                'introHtml' => $settings->introHtml(),
+                'recipientName' => $this->presentation->recipientDisplayName(),
+                'digestDateDisplay' => DateDisplay::format($this->digestDate),
+                'emailSubject' => $this->subjectLine(),
+                'ownRows' => $this->mapRows($this->ownTasks),
+                'schoolStatusRows' => $this->mapRows($this->schoolStatusTasks),
+                'warningIconUrl' => $this->httpsUrl(asset('images/past-due-warning.png')),
             ],
         );
+    }
+
+    /**
+     * @param  list<TaskInstance>  $tasks
+     * @return list<array{title: string, role: string, due_date: string, due_date_is_past_due: bool, url: string}>
+     */
+    private function mapRows(array $tasks): array
+    {
+        $today = Carbon::parse($this->digestDate)->startOfDay();
+
+        return collect($tasks)->map(function (TaskInstance $task) use ($today) {
+            $isPastDue = $task->due_date && $task->due_date->copy()->startOfDay()->lt($today);
+
+            return [
+                'title' => $task->title_snapshot,
+                'role' => $task->targetRole?->name ?? '—',
+                'due_date' => DateDisplay::format($task->due_date),
+                'due_date_is_past_due' => $isPastDue,
+                'url' => $this->httpsUrl(route('school.tasks.show', $task, absolute: true)),
+            ];
+        })->all();
+    }
+
+    private function httpsUrl(string $url): string
+    {
+        if (Str::startsWith($url, 'http://')) {
+            return 'https://'.Str::after($url, 'http://');
+        }
+
+        return $url;
     }
 }

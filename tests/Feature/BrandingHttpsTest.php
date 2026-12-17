@@ -3,16 +3,20 @@
 namespace Tests\Feature;
 
 use App\Mail\ReminderDigestMail;
+use App\Models\Role;
 use App\Models\Setting;
+use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Branding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\SettingsFormDefaults;
 use Tests\TestCase;
 
 class BrandingHttpsTest extends TestCase
 {
     use RefreshDatabase;
+    use SettingsFormDefaults;
 
     protected function setUp(): void
     {
@@ -43,7 +47,7 @@ class BrandingHttpsTest extends TestCase
         $admin = User::factory()->districtAdmin()->create();
 
         $this->actingAs($admin)
-            ->get(route('admin.branding.edit'))
+            ->get(route('admin.settings.edit'))
             ->assertOk()
             ->assertSee('https://cdn.example.org/district-logo.png', false)
             ->assertSee('https://cdn.example.org/favicon.ico', false)
@@ -68,10 +72,10 @@ class BrandingHttpsTest extends TestCase
         $admin = User::factory()->districtAdmin()->create();
 
         $this->actingAs($admin)
-            ->put(route('admin.branding.update'), [
+            ->put(route('admin.settings.update'), $this->settingsFormPayload([
                 'logo_path' => 'http://assets.example.net/logo.svg',
-            ])
-            ->assertRedirect(route('admin.branding.edit'));
+            ]))
+            ->assertRedirect(route('admin.settings.edit'));
 
         $this->assertSame(
             'https://assets.example.net/logo.svg',
@@ -86,7 +90,11 @@ class BrandingHttpsTest extends TestCase
         Setting::setValue('logo_path', 'storage/branding/digest-logo.png');
 
         $user = User::factory()->create();
-        $html = (new ReminderDigestMail($user, [], '2026-03-10'))->render();
+        $role = Role::factory()->create();
+        $task = new TaskInstance(['title_snapshot' => 'T', 'due_date' => now()]);
+        $task->id = 1;
+        $task->setRelation('targetRole', $role);
+        $html = (new ReminderDigestMail($user, [$task], [], '2026-03-10', false))->render();
 
         $logoUrl = app(Branding::class)->logoUrl();
         $this->assertStringStartsWith('https://', $logoUrl);

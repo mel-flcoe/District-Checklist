@@ -3,15 +3,14 @@
 namespace App\Services\Notifications;
 
 use App\Mail\ReminderDigestMail;
-use App\Models\NotificationLog;
+use App\Models\DigestSendLog;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Sends at most one branded digest email per active user per day and
- * records each line in dc_notification_log for dedupe.
+ * Sends at most one HTML digest email per active user per day.
  */
 class ReminderDigestService
 {
@@ -30,7 +29,7 @@ class ReminderDigestService
         $lines = 0;
 
         foreach ($digests as $digest) {
-            $lineCount = count($digest['lines']);
+            $lineCount = count($digest['own_tasks']) + count($digest['school_status_tasks']);
             $lines += $lineCount;
 
             if ($dryRun) {
@@ -51,36 +50,32 @@ class ReminderDigestService
     }
 
     /**
-     * @param  array{user: User, digest_date: string, lines: list<array{task: \App\Models\TaskInstance, bucket: string}>}  $digest
+     * @param  array{user: User, digest_date: string, own_tasks: list<\App\Models\TaskInstance>, school_status_tasks: list<\App\Models\TaskInstance>, has_past_due: bool}  $digest
      */
     public function sendDigest(array $digest): void
     {
         $user = $digest['user'];
-        $lines = $digest['lines'];
-        $digestDate = $digest['digest_date'];
 
         Mail::to($user->email)->send(new ReminderDigestMail(
             recipient: $user,
-            lines: $lines,
-            digestDate: $digestDate,
+            ownTasks: $digest['own_tasks'],
+            schoolStatusTasks: $digest['school_status_tasks'],
+            digestDate: $digest['digest_date'],
+            hasPastDue: $digest['has_past_due'],
         ));
 
         $sentOn = now();
 
-        DB::transaction(function () use ($user, $lines, $digestDate, $sentOn): void {
-            foreach ($lines as $line) {
-                NotificationLog::query()->firstOrCreate(
-                    [
-                        'user_id' => $user->id,
-                        'digest_date' => $digestDate,
-                        'task_instance_id' => $line['task']->id,
-                        'reminder_bucket' => $line['bucket'],
-                    ],
-                    [
-                        'sent_on' => $sentOn,
-                    ],
-                );
-            }
+        DB::transaction(function () use ($user, $digest, $sentOn): void {
+            DigestSendLog::query()->firstOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'digest_date' => $digest['digest_date'],
+                ],
+                [
+                    'sent_on' => $sentOn,
+                ],
+            );
         });
     }
 }

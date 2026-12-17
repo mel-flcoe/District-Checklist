@@ -5,7 +5,7 @@
     <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>Users</a>
     <a href="{{ route('admin.roles.index') }}" @class(['active' => request()->routeIs('admin.roles.*')])>Roles</a>
     <a href="{{ route('admin.assignments.index') }}" @class(['active' => request()->routeIs('admin.assignments.*')])>Assignments</a>
-    <a href="{{ route('admin.branding.edit') }}" @class(['active' => request()->routeIs('admin.branding.*')])>Branding</a>
+    <a href="{{ route('admin.settings.edit') }}" @class(['active' => request()->routeIs('admin.settings.*')])>Settings</a>
     <a href="{{ route('admin.import.index') }}" @class(['active' => request()->routeIs('admin.import.*')])>Import</a>
 </nav>
 @include('admin.partials.readonly-banner')

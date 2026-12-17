@@ -1,0 +1,101 @@
+@extends('layouts.app')
+
+@section('title', 'Settings — Admin')
+
+@section('content')
+    @include('admin.partials.nav')
+
+    <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">Settings</h1>
+    <p class="muted" style="max-width:40rem;line-height:1.5;">
+        Organization branding, daily digest email intro, and send schedule.
+        Uploaded logos are saved as <code>storage/branding/…</code>.
+    </p>
+
+    @if (session('status'))
+        <p class="flash" role="status">{{ session('status') }}</p>
+    @endif
+
+    @if ($errors->any())
+        <ul class="error-list">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    @endif
+
+    <div style="margin:1rem 0 1.5rem;padding:1rem;border:1px solid var(--dc-border);border-radius:8px;background:rgba(255,255,255,0.7);max-width:28rem;">
+        <div class="muted" style="font-size:0.85rem;margin-bottom:0.5rem;">Current logo preview</div>
+        <img src="{{ $logoUrl }}" alt="{{ $branding->logoAlt() }}" style="max-height:72px;max-width:100%;object-fit:contain;">
+        <div class="muted" style="font-size:0.85rem;margin-top:0.65rem;word-break:break-all;">{{ $logoPath }}</div>
+    </div>
+
+    <div style="margin:1rem 0 1.5rem;padding:1rem;border:1px solid var(--dc-border);border-radius:8px;background:rgba(255,255,255,0.7);max-width:28rem;">
+        <div class="muted" style="font-size:0.85rem;margin-bottom:0.5rem;">Current favicon preview</div>
+        <img src="{{ $faviconUrl }}" alt="Favicon" style="max-height:32px;max-width:32px;object-fit:contain;">
+        <div class="muted" style="font-size:0.85rem;margin-top:0.65rem;word-break:break-all;">{{ $faviconPath }}</div>
+    </div>
+
+    <form class="dc-form" method="post" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" style="max-width:48rem;">
+        @csrf
+        @method('PUT')
+
+        <label for="organization_name">Organization name</label>
+        <input id="organization_name" name="organization_name" type="text" maxlength="200" value="{{ old('organization_name', $organizationName) }}" required @disabled(! $canEditAdmin)>
+
+        <label for="digest_intro_html">Digest email introduction (HTML)</label>
+        <textarea id="digest_intro_html" name="digest_intro_html" rows="6" @disabled(! $canEditAdmin)>{{ old('digest_intro_html', $introHtml) }}</textarea>
+        <p class="muted" style="margin-top:0.35rem;">Appears below the greeting in daily task digests.</p>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:28rem;">
+            <div>
+                <label for="digest_send_time">Daily digest send time</label>
+                <input id="digest_send_time" name="digest_send_time" type="time" value="{{ old('digest_send_time', $sendTime) }}" required @disabled(! $canEditAdmin)>
+            </div>
+            <div>
+                <label for="digest_timezone">Time zone</label>
+                <select id="digest_timezone" name="digest_timezone" required @disabled(! $canEditAdmin)>
+                    @foreach ($timezones as $tz)
+                        <option value="{{ $tz }}" @selected(old('digest_timezone', $timezone) === $tz)>{{ $tz }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+
+        <label for="logo_upload">Upload logo image</label>
+        <input id="logo_upload" name="logo_upload" type="file" accept="image/*" @disabled(! $canEditAdmin)>
+
+        <label for="logo_path">Or set logo path / URL</label>
+        <input id="logo_path" name="logo_path" type="text" maxlength="500" value="{{ old('logo_path', $logoPath) }}" placeholder="images/logo-placeholder.svg or https://…" @disabled(! $canEditAdmin)>
+
+        <label for="favicon_upload">Upload favicon</label>
+        <input id="favicon_upload" name="favicon_upload" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,.ico" @disabled(! $canEditAdmin)>
+
+        <label for="favicon_path">Or set favicon path / URL</label>
+        <input id="favicon_path" name="favicon_path" type="text" maxlength="500" value="{{ old('favicon_path', $faviconPath) }}" placeholder="images/logo-placeholder.svg or https://…" @disabled(! $canEditAdmin)>
+
+        <div class="actions">
+            @if ($canEditAdmin)
+                <button class="dc-btn" type="submit">Save settings</button>
+            @endif
+            <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'upcoming']) }}" target="_blank" rel="noopener">Preview digest (no past due)</a>
+            <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'past-due']) }}" target="_blank" rel="noopener">Preview digest (past due)</a>
+            <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'school-status']) }}" target="_blank" rel="noopener">Preview school-status list</a>
+            <a class="dc-btn secondary" href="{{ route('admin.settings.digest-preview', ['scenario' => 'combined']) }}" target="_blank" rel="noopener">Preview full user digest</a>
+            <a class="dc-btn secondary" href="{{ route('admin.dashboard') }}">Cancel</a>
+        </div>
+    </form>
+
+    @if ($canEditAdmin)
+        <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js"></script>
+        <script>
+            tinymce.init({
+                selector: '#digest_intro_html',
+                menubar: false,
+                plugins: 'link lists',
+                toolbar: 'undo redo | bold italic underline | bullist numlist | link',
+                height: 200,
+                branding: false,
+            });
+        </script>
+    @endif
+@endsection

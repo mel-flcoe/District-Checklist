@@ -5,17 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class NotificationLog extends Model
+class DigestSendLog extends Model
 {
     public $timestamps = false;
 
-    protected $table = 'dc_notification_log';
+    protected $table = 'dc_digest_send_log';
 
     protected $fillable = [
         'user_id',
         'digest_date',
-        'task_instance_id',
-        'reminder_bucket',
         'sent_on',
     ];
 
@@ -38,10 +36,5 @@ class NotificationLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public function taskInstance(): BelongsTo
-    {
-        return $this->belongsTo(TaskInstance::class, 'task_instance_id');
     }
 }

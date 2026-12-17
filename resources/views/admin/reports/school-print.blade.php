@@ -15,7 +15,7 @@
     </h1>
     <p class="muted">
         Pending, due soon, and past due open tasks.
-        Generated {{ $generatedAt->timezone('America/New_York')->format('M j, Y g:i A') }} (America/New_York).
+        Generated {{ $generatedAt->timezone('America/New_York')->format('M d, Y') }} at {{ $generatedAt->timezone('America/New_York')->format('g:i A') }} (America/New_York).
     </p>
 
     @if ($tasks->isEmpty())

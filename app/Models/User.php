@@ -68,9 +68,9 @@ class User extends Authenticatable
         return $this->hasMany(School::class, 'manager_user_id');
     }
 
-    public function notificationLogs(): HasMany
+    public function digestSendLogs(): HasMany
     {
-        return $this->hasMany(NotificationLog::class, 'user_id');
+        return $this->hasMany(DigestSendLog::class, 'user_id');
     }
 
     public function scopeActive($query)

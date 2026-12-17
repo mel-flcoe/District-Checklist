@@ -11,6 +11,7 @@ use App\Services\Tasks\UserAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class MyTasksController extends Controller
 {
@@ -26,6 +27,27 @@ class MyTasksController extends Controller
         return view('school.my-tasks', [
             'branding' => $branding,
             'tasks' => $rows,
+            'capabilities' => $auth->capabilities($user),
+        ]);
+    }
+
+    public function show(
+        TaskInstance $taskInstance,
+        Branding $branding,
+        TaskQueryService $tasks,
+        UserAuthorization $auth,
+    ): View {
+        $user = auth()->user();
+
+        if (! $auth->canViewInstance($user, $taskInstance)) {
+            throw new HttpException(403, 'You cannot view this task.');
+        }
+
+        $taskInstance->load(['school', 'targetRole']);
+
+        return view('school.task-show', [
+            'branding' => $branding,
+            'task' => $tasks->serializeForUser($taskInstance, $user),
             'capabilities' => $auth->capabilities($user),
         ]);
     }

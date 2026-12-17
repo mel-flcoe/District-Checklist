@@ -8,11 +8,13 @@ use App\Services\Branding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\SettingsFormDefaults;
 use Tests\TestCase;
 
 class BrandingFaviconTest extends TestCase
 {
     use RefreshDatabase;
+    use SettingsFormDefaults;
 
     public function test_admin_can_upload_favicon_served_like_the_logo(): void
     {
@@ -21,10 +23,10 @@ class BrandingFaviconTest extends TestCase
         $file = UploadedFile::fake()->image('district-favicon.png', 32, 32);
 
         $this->actingAs($admin)
-            ->put(route('admin.branding.update'), [
+            ->put(route('admin.settings.update'), $this->settingsFormPayload([
                 'favicon_upload' => $file,
-            ])
-            ->assertRedirect(route('admin.branding.edit'));
+            ]))
+            ->assertRedirect(route('admin.settings.edit'));
 
         $stored = Setting::getValue('favicon_path');
         $this->assertNotNull($stored);
@@ -45,7 +47,7 @@ class BrandingFaviconTest extends TestCase
             ->assertSee($faviconUrl, false);
 
         $this->actingAs($admin)
-            ->get(route('admin.branding.edit'))
+            ->get(route('admin.settings.edit'))
             ->assertOk()
             ->assertSee('Upload favicon')
             ->assertSee($faviconUrl, false);
@@ -58,11 +60,11 @@ class BrandingFaviconTest extends TestCase
         $file = UploadedFile::fake()->create('notes.txt', 10, 'text/plain');
 
         $this->actingAs($admin)
-            ->from(route('admin.branding.edit'))
-            ->put(route('admin.branding.update'), [
+            ->from(route('admin.settings.edit'))
+            ->put(route('admin.settings.update'), $this->settingsFormPayload([
                 'favicon_upload' => $file,
-            ])
-            ->assertRedirect(route('admin.branding.edit'))
+            ]))
+            ->assertRedirect(route('admin.settings.edit'))
             ->assertSessionHasErrors('favicon_upload');
 
         $this->assertNull(Setting::getValue('favicon_path'));
@@ -75,9 +77,9 @@ class BrandingFaviconTest extends TestCase
         $file = UploadedFile::fake()->image('blocked.png', 16, 16);
 
         $this->actingAs($viewer)
-            ->put(route('admin.branding.update'), [
+            ->put(route('admin.settings.update'), $this->settingsFormPayload([
                 'favicon_upload' => $file,
-            ])
+            ]))
             ->assertForbidden();
 
         $this->assertNull(Setting::getValue('favicon_path'));

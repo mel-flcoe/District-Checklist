@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\DigestSettings;
 use App\Services\Notifications\ReminderDigestService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -20,11 +21,11 @@ class SendReminderDigestsCommand extends Command
                             {--date= : Digest calendar date (Y-m-d) in America/New_York; defaults to today}
                             {--dry-run : Assemble digests without sending mail or writing dc_notification_log}';
 
-    protected $description = 'Send one daily reminder digest per person (D7/D3/D1/overdue) with logo branding';
+    protected $description = 'Send daily HTML task digests per user per school';
 
-    public function handle(ReminderDigestService $digests): int
+    public function handle(ReminderDigestService $digests, DigestSettings $settings): int
     {
-        $timezone = 'America/New_York';
+        $timezone = $settings->timezone();
         $dateOption = $this->option('date');
 
         $today = $dateOption

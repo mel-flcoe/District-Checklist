@@ -15,7 +15,7 @@ Here is your daily task reminder digest for **{{ $digestDate }}**. Incomplete ta
 ## {{ \App\Services\Notifications\ReminderBucket::label($bucket) }}
 
 @foreach ($tasks as $task)
-- **{{ $task->title_snapshot }}** — due {{ optional($task->due_date)->toDateString() }}@if($task->school) ({{ $task->school->name }})@endif
+- **{{ $task->title_snapshot }}** — due {{ \App\Support\DateDisplay::format($task->due_date) }}@if($task->school) ({{ $task->school->name }})@endif
 
 @endforeach
 @endforeach
