@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Models\Role;
 use App\Models\School;
 use App\Models\User;
+use App\Models\UserRoleAssignment;
 use App\Services\Tasks\TaskDefinitionService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
@@ -18,6 +19,8 @@ class CsvImportService
     public const KIND_USERS = 'users';
 
     public const KIND_TASKS = 'tasks';
+
+    public const KIND_ASSIGNMENTS = 'assignments';
 
     public const MAX_ROWS = 2000;
 
@@ -45,7 +48,7 @@ class CsvImportService
      */
     public function kinds(): array
     {
-        return [self::KIND_SCHOOLS, self::KIND_USERS, self::KIND_TASKS];
+        return [self::KIND_SCHOOLS, self::KIND_USERS, self::KIND_TASKS, self::KIND_ASSIGNMENTS];
     }
 
     /**
@@ -69,7 +72,7 @@ class CsvImportService
                 'note' => 'Users are matched by email. Do not include Entra object IDs. District Admin is the app-managed flag.',
             ],
             self::KIND_TASKS => [
-                'label' => 'Task definitions',
+                'label' => 'District tasks',
                 'required' => [
                     'title',
                     'target_role',
@@ -87,6 +90,13 @@ class CsvImportService
                 ],
                 'example' => 'Fire drill,Principal,school,selected_schools,2026-04-15,none,,HH,,3,1',
                 'note' => 'Each row creates a district-origin task and materializes instances. Target role is matched by role name. School codes are semicolon-separated.',
+            ],
+            self::KIND_ASSIGNMENTS => [
+                'label' => 'Role assignments',
+                'required' => ['email', 'role'],
+                'optional' => ['school_code', 'is_active'],
+                'example' => 'pat.lee@example.com,Principal,HH,1',
+                'note' => 'Users are matched by email. Role is matched by role name. School-scoped roles need school_code; district-scoped roles must leave school_code empty. Do not include Entra object IDs.',
             ],
         ];
     }
@@ -152,6 +162,7 @@ class CsvImportService
                     self::KIND_SCHOOLS => $this->importSchool($row['values'], $row['headers'], $seenKeys),
                     self::KIND_USERS => $this->importUser($row['values'], $row['headers'], $seenKeys),
                     self::KIND_TASKS => $this->importTask($row['values'], $row['headers'], $actor),
+                    self::KIND_ASSIGNMENTS => $this->importAssignment($row['values'], $row['headers'], $seenKeys),
                     default => throw new RuntimeException('Unknown import kind.'),
                 };
             } catch (ValidationException $exception) {
@@ -189,7 +200,7 @@ class CsvImportService
         $catalog = $this->catalog();
         if (! isset($catalog[$kind])) {
             throw ValidationException::withMessages([
-                'kind' => 'Import type must be schools, users, or tasks.',
+                'kind' => 'Import type must be schools, users, tasks, or assignments.',
             ]);
         }
 
@@ -575,6 +586,109 @@ class CsvImportService
             'horizon_months' => (int) $horizon,
             'is_active' => $isActive,
         ], $actor);
+
+        return 'created';
+    }
+
+    /**
+     * @param  array<string, string>  $values
+     * @param  list<string>  $headers
+     * @param  array<string, true>  $seenKeys
+     * @return 'created'|'updated'
+     */
+    private function importAssignment(array $values, array $headers, array &$seenKeys): string
+    {
+        $email = strtolower(trim($values['email'] ?? ''));
+        $roleName = trim($values['role'] ?? '');
+        $schoolCode = trim($values['school_code'] ?? '');
+
+        $validator = Validator::make([
+            'email' => $email,
+            'role' => $roleName,
+            'school_code' => $schoolCode !== '' ? $schoolCode : null,
+        ], [
+            'email' => ['required', 'email', 'max:255'],
+            'role' => ['required', 'string', 'max:100'],
+            'school_code' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        if ($validator->fails()) {
+            throw new ValidationException($validator);
+        }
+
+        $user = User::query()->where('email', $email)->first();
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'email' => "No user exists for {$email}.",
+            ]);
+        }
+
+        $role = $this->findRoleByName($roleName);
+        $schoolId = null;
+
+        if ($role->scope === 'school') {
+            if ($schoolCode === '') {
+                throw ValidationException::withMessages([
+                    'school_code' => 'School is required for school-scoped roles.',
+                ]);
+            }
+
+            $matches = School::query()->where('code', $schoolCode)->orderBy('id')->get();
+            if ($matches->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'school_code' => "School code {$schoolCode} was not found.",
+                ]);
+            }
+            if ($matches->count() > 1) {
+                throw ValidationException::withMessages([
+                    'school_code' => "Multiple schools use code {$schoolCode}.",
+                ]);
+            }
+            $schoolId = (int) $matches->first()->id;
+        } elseif ($schoolCode !== '') {
+            throw ValidationException::withMessages([
+                'school_code' => 'School must be empty for district-scoped roles.',
+            ]);
+        }
+
+        $key = $user->id.'|'.$role->id.'|'.($schoolId ?? 0);
+        if (isset($seenKeys[$key])) {
+            throw ValidationException::withMessages([
+                'role' => 'Duplicate assignment in this file.',
+            ]);
+        }
+        $seenKeys[$key] = true;
+
+        $isActive = true;
+        if (in_array('is_active', $headers, true)) {
+            $isActive = ($values['is_active'] ?? '') === ''
+                ? true
+                : $this->parseBoolean($values['is_active'], 'is_active');
+        }
+
+        $existing = UserRoleAssignment::query()
+            ->where('user_id', $user->id)
+            ->where('role_id', $role->id)
+            ->when(
+                $schoolId === null,
+                fn ($query) => $query->whereNull('school_id'),
+                fn ($query) => $query->where('school_id', $schoolId),
+            )
+            ->first();
+
+        if ($existing) {
+            $existing->is_active = in_array('is_active', $headers, true) ? $isActive : $existing->is_active;
+            $existing->save();
+
+            return 'updated';
+        }
+
+        UserRoleAssignment::query()->create([
+            'user_id' => $user->id,
+            'role_id' => $role->id,
+            'school_id' => $schoolId,
+            'is_active' => $isActive,
+        ]);
 
         return 'created';
     }

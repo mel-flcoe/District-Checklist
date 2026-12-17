@@ -133,10 +133,29 @@
         .status-grid-wrap { overflow-x: auto; margin-top: 1rem; }
         .status-grid { min-width: 640px; }
         .status-grid th.school-col { min-width: 7rem; }
-        .check-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+        .check-row { display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; margin: 0.5rem 0; }
         .check-row input { width: auto; max-width: none; }
-        .check-row label { margin: 0; font-weight: 500; }
-        .school-checks { display: grid; gap: 0.35rem; max-width: 32rem; margin: 0.5rem 0 0; }
+        .check-row label { margin: 0; font-weight: 500; text-align: left; }
+        .dc-form .check-row input[type="checkbox"] {
+            width: auto;
+            max-width: none;
+            margin: 0;
+            flex: 0 0 auto;
+        }
+        .school-checks {
+            display: grid;
+            gap: 0.12rem;
+            max-width: 32rem;
+            margin: 0.35rem 0 0;
+            justify-items: start;
+            text-align: left;
+        }
+        .school-checks .check-row {
+            margin: 0.08rem 0;
+            justify-content: flex-start;
+            line-height: 1.2;
+        }
+        .school-checks .check-row label { font-size: 0.95rem; }
         @media print {
             .dc-header, .dc-admin-nav, .no-print { display: none !important; }
             body { background: #fff; }

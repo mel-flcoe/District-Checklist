@@ -10,6 +10,27 @@
     </h1>
     <p class="muted">Anchor due date must be in the future on create. Monthly/yearly recurrence uses a fixed calendar.</p>
 
+    @if ($mode === 'create')
+        <section style="margin:0 0 1.5rem;padding:1rem;border:1px solid var(--dc-border);border-radius:8px;background:rgba(255,255,255,0.7);max-width:40rem;">
+            <h2 style="font-size:1.05rem;margin:0 0 0.35rem;">Import district tasks from CSV</h2>
+            <p class="muted" style="margin-top:0;">
+                Required headers: title, target_role, completion_mode, school_target_mode, anchor_due_date, recurrence.
+                Valid rows are added; bad rows are skipped and listed on the import page.
+                <a class="dc-link" href="{{ route('admin.import.template', 'tasks') }}">Download district tasks template</a>
+            </p>
+            <form class="dc-form" method="post" action="{{ route('admin.import.store') }}" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="kind" value="tasks">
+                <label for="task_csv_file">CSV file</label>
+                <input id="task_csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" required>
+                <div class="actions">
+                    <button class="dc-btn" type="submit">Import district tasks</button>
+                    <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Open CSV import</a>
+                </div>
+            </form>
+        </section>
+    @endif
+
     @if ($errors->any())
         <ul class="error-list">
             @foreach ($errors->all() as $error)
@@ -49,14 +70,20 @@
             <option value="individual" @selected(old('completion_mode', $definition->completion_mode) === 'individual')>Individual</option>
         </select>
 
+        @php($targetMode = old('school_target_mode', $definition->school_target_mode))
         <label for="school_target_mode">School targeting</label>
         <select id="school_target_mode" name="school_target_mode" required>
-            <option value="all_schools" @selected(old('school_target_mode', $definition->school_target_mode) === 'all_schools')>All active schools</option>
-            <option value="selected_schools" @selected(old('school_target_mode', $definition->school_target_mode) === 'selected_schools')>Selected schools</option>
+            <option value="all_schools" @selected($targetMode === 'all_schools')>All active schools</option>
+            <option value="selected_schools" @selected($targetMode === 'selected_schools')>Selected schools</option>
         </select>
 
-        <fieldset style="border:none;padding:0;margin:0.75rem 0 0;">
-            <legend style="font-weight:600;margin-bottom:0.35rem;">Schools (when selected)</legend>
+        <fieldset
+            id="school-picker"
+            data-school-picker
+            style="border:none;padding:0;margin:0.75rem 0 0;{{ $targetMode === 'all_schools' ? 'display:none;' : '' }}"
+            @if ($targetMode === 'all_schools') hidden @endif
+        >
+            <legend style="font-weight:600;margin-bottom:0.25rem;text-align:left;">Schools</legend>
             <div class="school-checks">
                 @foreach ($schools as $school)
                     <div class="check-row">
@@ -66,6 +93,7 @@
                             type="checkbox"
                             value="{{ $school->id }}"
                             @checked(in_array((int) $school->id, array_map('intval', old('school_ids', $selectedSchoolIds)), true))
+                            @disabled($targetMode === 'all_schools')
                         >
                         <label for="school_{{ $school->id }}">{{ $school->name }}</label>
                     </div>
@@ -110,4 +138,26 @@
             <a class="dc-btn secondary" href="{{ route('admin.tasks.index') }}">Cancel</a>
         </div>
     </form>
+
+    <script>
+        (function () {
+            const mode = document.getElementById('school_target_mode');
+            const picker = document.getElementById('school-picker');
+            if (!mode || !picker) {
+                return;
+            }
+
+            const syncPicker = function () {
+                const selected = mode.value === 'selected_schools';
+                picker.hidden = !selected;
+                picker.style.display = selected ? '' : 'none';
+                picker.querySelectorAll('input[type="checkbox"]').forEach(function (input) {
+                    input.disabled = !selected;
+                });
+            };
+
+            mode.addEventListener('change', syncPicker);
+            syncPicker();
+        })();
+    </script>
 @endsection
