@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\School;
 use App\Services\Branding;
+use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class SchoolController extends Controller
 {
-    public function index(Branding $branding): View
+    public function index(Request $request, Branding $branding): View
     {
+        $showInactive = ShowInactive::fromRequest($request);
+
         $schools = School::query()
+            ->when(! $showInactive, fn ($query) => $query->active())
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
@@ -21,6 +25,7 @@ class SchoolController extends Controller
         return view('admin.schools.index', [
             'branding' => $branding,
             'schools' => $schools,
+            'showInactive' => $showInactive,
         ]);
     }
 

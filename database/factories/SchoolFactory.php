@@ -21,4 +21,11 @@ class SchoolFactory extends Factory
             'sort_order' => fake()->numberBetween(1, 100),
         ];
     }
+
+    public function inactive(): static
+    {
+        return $this->state(fn () => [
+            'is_active' => false,
+        ]);
+    }
 }

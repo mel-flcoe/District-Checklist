@@ -8,6 +8,7 @@ use App\Models\School;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Services\Branding;
+use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -15,16 +16,20 @@ use Illuminate\View\View;
 
 class UserRoleAssignmentController extends Controller
 {
-    public function index(Branding $branding): View
+    public function index(Request $request, Branding $branding): View
     {
+        $showInactive = ShowInactive::fromRequest($request);
+
         $assignments = UserRoleAssignment::query()
             ->with(['user', 'role', 'school'])
+            ->when(! $showInactive, fn ($query) => $query->where('is_active', true))
             ->orderByDesc('id')
             ->get();
 
         return view('admin.assignments.index', [
             'branding' => $branding,
             'assignments' => $assignments,
+            'showInactive' => $showInactive,
         ]);
     }
 

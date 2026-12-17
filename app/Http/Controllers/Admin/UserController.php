@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Branding;
+use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,9 +13,12 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function index(Branding $branding): View
+    public function index(Request $request, Branding $branding): View
     {
+        $showInactive = ShowInactive::fromRequest($request);
+
         $users = User::query()
+            ->when(! $showInactive, fn ($query) => $query->active())
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->get();
@@ -22,6 +26,7 @@ class UserController extends Controller
         return view('admin.users.index', [
             'branding' => $branding,
             'users' => $users,
+            'showInactive' => $showInactive,
         ]);
     }
 

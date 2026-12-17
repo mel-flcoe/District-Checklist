@@ -13,6 +13,12 @@
         </div>
     </div>
 
+    @include('admin.partials.inactive-toggle', [
+        'showInactive' => $showInactive,
+        'indexRoute' => 'admin.users.index',
+        'itemLabel' => 'inactive users',
+    ])
+
     <table class="dc-table" style="margin-top:1.25rem;">
         <thead>
             <tr>
@@ -25,7 +31,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach ($users as $user)
+            @forelse ($users as $user)
                 <tr>
                     <td><strong>{{ $user->display_name }}</strong></td>
                     <td>{{ $user->title ?: '—' }}</td>
@@ -44,7 +50,11 @@
                         @endunless
                     </td>
                 </tr>
-            @endforeach
+            @empty
+                <tr>
+                    <td colspan="6" class="muted">No users to show.</td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
 @endsection

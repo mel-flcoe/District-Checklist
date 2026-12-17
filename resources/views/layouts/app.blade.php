@@ -136,6 +136,8 @@
         .check-row { display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; margin: 0.5rem 0; }
         .check-row input { width: auto; max-width: none; }
         .check-row label { margin: 0; font-weight: 500; text-align: left; }
+        .dc-inactive-toggle { margin: 1rem 0 0; }
+        .dc-inactive-toggle .check-row { margin: 0; }
         .dc-form .check-row input[type="checkbox"] {
             width: auto;
             max-width: none;
