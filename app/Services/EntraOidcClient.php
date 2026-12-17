@@ -127,18 +127,51 @@ class EntraOidcClient
      */
     public function directoryTitleFromLogin(array $tokens): ?string
     {
+        return $this->directoryProfileFromLogin($tokens)['title'];
+    }
+
+    /**
+     * Names and title from the ID token, then Microsoft Graph /me for any omitted field.
+     *
+     * Silent SSO can omit optional ID-token claims. Graph /me with User.Read
+     * returns givenName, surname, displayName, and jobTitle. A field that is
+     * still missing stays null so the stored dc_user value is left unchanged.
+     *
+     * @param  array{access_token?: string|null, claims?: array<string, mixed>}  $tokens
+     * @return array{first_name: ?string, last_name: ?string, display_name: ?string, title: ?string}
+     */
+    public function directoryProfileFromLogin(array $tokens): array
+    {
         $claims = is_array($tokens['claims'] ?? null) ? $tokens['claims'] : [];
-        $fromClaims = $this->titleFromClaims($claims);
-        if ($fromClaims !== null) {
-            return $fromClaims;
+        $profile = [
+            'first_name' => $this->nameFromClaims($claims, ['given_name', 'givenName'], 50),
+            'last_name' => $this->nameFromClaims($claims, ['family_name', 'surname'], 50),
+            'display_name' => $this->nameFromClaims($claims, ['name', 'displayName'], 120),
+            'title' => $this->titleFromClaims($claims),
+        ];
+
+        $needsGraph = $profile['first_name'] === null
+            || $profile['last_name'] === null
+            || $profile['display_name'] === null
+            || $profile['title'] === null;
+
+        if (! $needsGraph) {
+            return $profile;
         }
 
         $accessToken = $tokens['access_token'] ?? null;
         if (! is_string($accessToken) || $accessToken === '') {
-            return null;
+            return $profile;
         }
 
-        return $this->jobTitleFromGraph($accessToken);
+        $graph = $this->profileFromGraph($accessToken);
+        foreach (['first_name', 'last_name', 'display_name', 'title'] as $field) {
+            if ($profile[$field] === null && $graph[$field] !== null) {
+                $profile[$field] = $graph[$field];
+            }
+        }
+
+        return $profile;
     }
 
     /**
@@ -152,6 +185,26 @@ class EntraOidcClient
             }
 
             $value = $this->normalizeTitle((string) $claims[$key]);
+            if ($value !== null) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $claims
+     * @param  list<string>  $keys
+     */
+    public function nameFromClaims(array $claims, array $keys, int $max): ?string
+    {
+        foreach ($keys as $key) {
+            if (! array_key_exists($key, $claims) || $claims[$key] === null) {
+                continue;
+            }
+
+            $value = $this->normalizeName((string) $claims[$key], $max);
             if ($value !== null) {
                 return $value;
             }
@@ -179,36 +232,64 @@ class EntraOidcClient
         return is_array($data) ? $data : [];
     }
 
-    private function jobTitleFromGraph(string $accessToken): ?string
+    /**
+     * @return array{first_name: ?string, last_name: ?string, display_name: ?string, title: ?string}
+     */
+    private function profileFromGraph(string $accessToken): array
     {
+        $empty = [
+            'first_name' => null,
+            'last_name' => null,
+            'display_name' => null,
+            'title' => null,
+        ];
+
         $response = Http::withToken($accessToken)
             ->acceptJson()
             ->connectTimeout(3)
             ->timeout(10)
             ->get('https://graph.microsoft.com/v1.0/me', [
-                '$select' => 'jobTitle',
+                '$select' => 'givenName,surname,displayName,jobTitle',
             ]);
 
         if (! $response->successful()) {
-            return null;
+            return $empty;
         }
 
-        $jobTitle = $response->json('jobTitle');
-        if (! is_string($jobTitle)) {
-            return null;
+        $payload = $response->json();
+        if (! is_array($payload)) {
+            return $empty;
         }
 
-        return $this->normalizeTitle($jobTitle);
+        return [
+            'first_name' => isset($payload['givenName']) && is_string($payload['givenName'])
+                ? $this->normalizeName($payload['givenName'], 50)
+                : null,
+            'last_name' => isset($payload['surname']) && is_string($payload['surname'])
+                ? $this->normalizeName($payload['surname'], 50)
+                : null,
+            'display_name' => isset($payload['displayName']) && is_string($payload['displayName'])
+                ? $this->normalizeName($payload['displayName'], 120)
+                : null,
+            'title' => isset($payload['jobTitle']) && is_string($payload['jobTitle'])
+                ? $this->normalizeTitle($payload['jobTitle'])
+                : null,
+        ];
     }
 
     private function normalizeTitle(string $title): ?string
     {
-        $normalized = trim($title);
+        return $this->normalizeName($title, 128);
+    }
+
+    private function normalizeName(string $value, int $max): ?string
+    {
+        $normalized = trim($value);
         if ($normalized === '') {
             return null;
         }
 
-        return Str::of($normalized)->substr(0, 128)->toString();
+        return Str::of($normalized)->substr(0, $max)->toString();
     }
 
     private function base64UrlDecode(string $value): string

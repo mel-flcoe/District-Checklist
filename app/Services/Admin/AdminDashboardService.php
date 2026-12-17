@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\School;
 use App\Models\TaskInstance;
+use App\Models\User;
 use App\Services\Tasks\TaskDisplayStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -24,15 +25,15 @@ class AdminDashboardService
      *     tile_color: 'red'|'green'
      * }>
      */
-    public function schoolTiles(?CarbonInterface $today = null): Collection
+    public function schoolTiles(?CarbonInterface $today = null, ?User $user = null, bool $managedOnly = false): Collection
     {
         $today = ($today ?? now('America/New_York'))->copy()->startOfDay();
         $dueSoonEnd = $today->copy()->addDays(TaskDisplayStatus::DUE_SOON_DAYS);
 
         $schools = School::query()
             ->active()
-            ->orderBy('sort_order')
-            ->orderBy('name')
+            ->whenManagedOnly($managedOnly, $user)
+            ->orderedByName()
             ->get();
 
         $open = TaskInstance::query()
@@ -74,14 +75,14 @@ class AdminDashboardService
      *     cells: array<string, array<int, array{status: string, due_date: string, instance_id: int}>>
      * }
      */
-    public function statusGrid(?CarbonInterface $today = null): array
+    public function statusGrid(?CarbonInterface $today = null, ?User $user = null, bool $managedOnly = false): array
     {
         $today = $today ?? now('America/New_York');
 
         $schools = School::query()
             ->active()
-            ->orderBy('sort_order')
-            ->orderBy('name')
+            ->whenManagedOnly($managedOnly, $user)
+            ->orderedByName()
             ->get();
 
         $instances = TaskInstance::query()

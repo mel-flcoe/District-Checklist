@@ -67,7 +67,7 @@ class AdminPagesDistrictViewTest extends TestCase
         ]);
 
         $byFirst = $this->actingAs($admin)
-            ->get(route('admin.users.index', ['sort' => 'first_name', 'dir' => 'asc']))
+            ->get(route('admin.users.index', ['sort' => 'first_name', 'dir' => 'asc', 'show_inactive' => 1]))
             ->assertOk();
         $this->assertSame(
             ['Admin', 'Bea', 'Cy', 'Dee'],
@@ -75,7 +75,7 @@ class AdminPagesDistrictViewTest extends TestCase
         );
 
         $byLastDesc = $this->actingAs($admin)
-            ->get(route('admin.users.index', ['sort' => 'last_name', 'dir' => 'desc']))
+            ->get(route('admin.users.index', ['sort' => 'last_name', 'dir' => 'desc', 'show_inactive' => 1]))
             ->assertOk();
         $this->assertSame(
             ['Zed', 'Cole', 'Baker', 'Able'],
@@ -83,7 +83,7 @@ class AdminPagesDistrictViewTest extends TestCase
         );
 
         $byEmail = $this->actingAs($admin)
-            ->get(route('admin.users.index', ['sort' => 'email', 'dir' => 'asc']))
+            ->get(route('admin.users.index', ['sort' => 'email', 'dir' => 'asc', 'show_inactive' => 1]))
             ->assertOk();
         $this->assertSame(
             ['admin.zed@example.com', 'bea.able@example.com', 'cy.baker@example.com', 'dee.cole@example.com'],
@@ -96,7 +96,7 @@ class AdminPagesDistrictViewTest extends TestCase
         );
 
         $byTitle = $this->actingAs($admin)
-            ->get(route('admin.users.index', ['sort' => 'title', 'dir' => 'asc']))
+            ->get(route('admin.users.index', ['sort' => 'title', 'dir' => 'asc', 'show_inactive' => 1]))
             ->assertOk();
         $this->assertSame(
             ['Alpha', 'Mike', 'Zulu'],
@@ -104,17 +104,17 @@ class AdminPagesDistrictViewTest extends TestCase
         );
 
         $this->actingAs($admin)
-            ->get(route('admin.users.index', ['sort' => 'is_district_view', 'dir' => 'desc']))
+            ->get(route('admin.users.index', ['sort' => 'is_district_view', 'dir' => 'desc', 'show_inactive' => 1]))
             ->assertOk()
             ->assertSeeInOrder(['Bea', 'Admin']);
 
         $this->actingAs($admin)
-            ->get(route('admin.users.index', ['sort' => 'is_disabled', 'dir' => 'desc']))
+            ->get(route('admin.users.index', ['sort' => 'is_disabled', 'dir' => 'desc', 'show_inactive' => 1]))
             ->assertOk()
             ->assertSeeInOrder(['Cy', 'Admin']);
 
         $this->actingAs($admin)
-            ->get(route('admin.users.index', ['sort' => 'is_district_admin', 'dir' => 'desc']))
+            ->get(route('admin.users.index', ['sort' => 'is_district_admin', 'dir' => 'desc', 'show_inactive' => 1]))
             ->assertOk()
             ->assertSeeInOrder(['Admin', 'Bea']);
     }
@@ -452,26 +452,26 @@ class AdminPagesDistrictViewTest extends TestCase
             ->assertOk()
             ->assertSee('Show inactive roles')
             ->assertSee('Active Principal')
-            ->assertSee('Retired Clerk');
+            ->assertDontSee('Retired Clerk');
 
         $this->actingAs($admin)
-            ->get(route('admin.users.show', ['user' => $user, 'show_inactive' => 0]))
+            ->get(route('admin.users.show', ['user' => $user, 'show_inactive' => 1]))
             ->assertOk()
             ->assertSee('Active Principal')
-            ->assertDontSee('Retired Clerk');
+            ->assertSee('Retired Clerk');
 
         $this->actingAs($admin)
             ->get(route('admin.schools.show', $school))
             ->assertOk()
             ->assertSee('Show inactive roles')
             ->assertSee('Active')
-            ->assertSee('Inactive');
+            ->assertDontSee('Inactive');
 
         $this->actingAs($admin)
-            ->get(route('admin.schools.show', ['school' => $school, 'show_inactive' => 0]))
+            ->get(route('admin.schools.show', ['school' => $school, 'show_inactive' => 1]))
             ->assertOk()
             ->assertSee('Active')
-            ->assertDontSee('Inactive');
+            ->assertSee('Inactive');
     }
 
     /**

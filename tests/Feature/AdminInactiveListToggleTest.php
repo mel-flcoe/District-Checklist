@@ -14,7 +14,7 @@ class AdminInactiveListToggleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_users_index_shows_disabled_users_by_default(): void
+    public function test_users_index_hides_disabled_users_by_default(): void
     {
         $admin = User::factory()->districtAdmin()->create([
             'first_name' => 'Active',
@@ -33,8 +33,7 @@ class AdminInactiveListToggleTest extends TestCase
             ->assertSee('Show inactive users')
             ->assertSee('Active')
             ->assertSee('Admin')
-            ->assertSee('Disabled')
-            ->assertSee('Dana');
+            ->assertDontSee('Dana');
     }
 
     public function test_users_index_hides_disabled_users_when_toggle_is_off(): void
@@ -81,7 +80,7 @@ class AdminInactiveListToggleTest extends TestCase
             ->assertSee('Dana');
     }
 
-    public function test_schools_index_shows_inactive_schools_by_default(): void
+    public function test_schools_index_hides_inactive_schools_by_default(): void
     {
         $admin = User::factory()->districtAdmin()->create();
         School::factory()->create(['name' => 'Harbor High']);
@@ -92,7 +91,7 @@ class AdminInactiveListToggleTest extends TestCase
             ->assertOk()
             ->assertSee('Show inactive schools')
             ->assertSee('Harbor High')
-            ->assertSee('Closed Campus');
+            ->assertDontSee('Closed Campus');
     }
 
     public function test_schools_index_hides_inactive_schools_when_toggle_is_off(): void
@@ -121,7 +120,7 @@ class AdminInactiveListToggleTest extends TestCase
             ->assertSee('Closed Campus');
     }
 
-    public function test_assignments_index_shows_inactive_assignments_by_default(): void
+    public function test_assignments_index_hides_inactive_assignments_by_default(): void
     {
         $admin = User::factory()->districtAdmin()->create();
         $this->createAssignments();
@@ -131,7 +130,7 @@ class AdminInactiveListToggleTest extends TestCase
             ->assertOk()
             ->assertSee('Show inactive role assignments')
             ->assertSee('Active Avery')
-            ->assertSee('Inactive Riley');
+            ->assertDontSee('Inactive Riley');
     }
 
     public function test_assignments_index_hides_inactive_assignments_when_toggle_is_off(): void
@@ -158,7 +157,7 @@ class AdminInactiveListToggleTest extends TestCase
             ->assertSee('Inactive Riley');
     }
 
-    public function test_tasks_index_shows_inactive_tasks_by_default(): void
+    public function test_tasks_index_hides_inactive_tasks_by_default(): void
     {
         $admin = User::factory()->districtAdmin()->create();
         $this->createTaskDefinitions();
@@ -168,7 +167,7 @@ class AdminInactiveListToggleTest extends TestCase
             ->assertOk()
             ->assertSee('Show inactive tasks')
             ->assertSee('Active fire drill')
-            ->assertSee('Retired packet');
+            ->assertDontSee('Retired packet');
     }
 
     public function test_tasks_index_hides_inactive_tasks_when_toggle_is_off(): void

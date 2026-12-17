@@ -49,11 +49,22 @@
             @endforeach
         </select>
 
+        @include('admin.partials.managed-school-toggle', [
+            'indexRoute' => $mode === 'create' ? 'admin.assignments.create' : 'admin.assignments.edit',
+            'managedOnly' => $managedOnly ?? false,
+            'canFilterManagedSchools' => $canFilterManagedSchools ?? false,
+            'toggleParams' => array_filter([
+                'assignment' => $mode === 'edit' ? $assignment : null,
+                'return_to' => request()->query('return_to'),
+            ]),
+            'clientFilter' => true,
+        ])
+
         <label for="school_id">School</label>
         <select id="school_id" name="school_id" @disabled(! $canEditAdmin)>
             <option value="">— None (district scope) —</option>
             @foreach ($schools as $school)
-                <option value="{{ $school->id }}" @selected((int) old('school_id', $assignment->school_id) === (int) $school->id)>
+                <option value="{{ $school->id }}" data-school-managed="{{ in_array((int) $school->id, $managedSchoolIds ?? [], true) ? '1' : '0' }}" @selected((int) old('school_id', $assignment->school_id) === (int) $school->id)>
                     {{ $school->name }}
                 </option>
             @endforeach

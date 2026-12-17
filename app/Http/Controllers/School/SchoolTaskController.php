@@ -8,6 +8,7 @@ use App\Models\School;
 use App\Services\Branding;
 use App\Services\Tasks\TaskDefinitionService;
 use App\Services\Tasks\UserAuthorization;
+use App\Support\ManagedSchoolFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class SchoolTaskController extends Controller
 {
     public function create(
+        Request $request,
         Branding $branding,
         UserAuthorization $auth,
     ): View {
@@ -26,14 +28,19 @@ class SchoolTaskController extends Controller
             throw new HttpException(403, 'Your role cannot create school tasks.');
         }
 
+        $managedOnly = ManagedSchoolFilter::fromRequest($request, $user);
+
         $schoolIds = $user->seesAllSchools()
-            ? School::query()->active()->orderBy('sort_order')->orderBy('name')->pluck('id')->all()
+            ? School::query()
+                ->active()
+                ->orderedByName()
+                ->pluck('id')
+                ->all()
             : $caps['school_ids_create'];
 
         $schools = School::query()
             ->whereIn('id', $schoolIds)
-            ->orderBy('sort_order')
-            ->orderBy('name')
+            ->orderedByName()
             ->get();
 
         $roles = Role::query()
@@ -46,6 +53,9 @@ class SchoolTaskController extends Controller
             'schools' => $schools,
             'roles' => $roles,
             'capabilities' => $caps,
+            'managedOnly' => $managedOnly,
+            'canFilterManagedSchools' => $user->seesAllSchools() && $user->managesSchools(),
+            'managedSchoolIds' => $user->managedSchools()->pluck('id')->map(fn ($id) => (int) $id)->all(),
         ]);
     }
 

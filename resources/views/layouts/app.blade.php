@@ -136,6 +136,7 @@
         .status-grid { min-width: 640px; }
         .status-grid th.school-col { min-width: 7rem; }
         .check-row { display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; margin: 0.5rem 0; }
+        .check-row[hidden] { display: none !important; }
         .check-row input { width: auto; max-width: none; }
         .check-row label { margin: 0; font-weight: 500; text-align: left; }
         .dc-inactive-toggle { margin: 1rem 0 0; }
@@ -187,6 +188,8 @@
         .dc-sort:hover { text-decoration: underline; }
         .dc-table a.dc-link { color: var(--dc-accent); text-decoration: none; font-weight: 600; }
         .dc-table a.dc-link:hover { text-decoration: underline; }
+        .dc-table a.dc-school-name { color: var(--dc-accent); text-decoration: none; font-weight: 400; }
+        .dc-table a.dc-school-name:hover { text-decoration: underline; }
         .dc-detail {
             display: grid;
             gap: 0.65rem;

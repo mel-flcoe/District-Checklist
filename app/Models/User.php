@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 /**
  * App system of record for people. Bound to Entra SSO by email only —
@@ -62,6 +63,11 @@ class User extends Authenticatable
         return $this->hasMany(UserRoleAssignment::class, 'user_id');
     }
 
+    public function managedSchools(): HasMany
+    {
+        return $this->hasMany(School::class, 'manager_user_id');
+    }
+
     public function notificationLogs(): HasMany
     {
         return $this->hasMany(NotificationLog::class, 'user_id');
@@ -97,6 +103,20 @@ class User extends Authenticatable
     }
 
     /**
+     * School managers are District Admin or District View users, including disabled ones
+     * only when checking an already stored assignment. New assignments require an active user.
+     */
+    public function canBeSchoolManager(): bool
+    {
+        return ! $this->is_disabled && ($this->is_district_admin || $this->is_district_view);
+    }
+
+    public function managesSchools(): bool
+    {
+        return $this->managedSchools()->exists();
+    }
+
+    /**
      * Resolve a signed-in principal by normalized email (OIDC email or email-shaped UPN).
      */
     public static function findActiveByEmail(string $email): ?self
@@ -115,20 +135,46 @@ class User extends Authenticatable
      */
     public function syncTitleFromEntra(?string $title): void
     {
-        if ($title === null) {
-            return;
+        $this->syncDirectoryProfileFromEntra(['title' => $title]);
+    }
+
+    /**
+     * Refresh names and title from Entra when a field is present and different.
+     * An omitted or empty field leaves the stored value unchanged.
+     *
+     * @param  array{first_name?: ?string, last_name?: ?string, display_name?: ?string, title?: ?string}  $profile
+     */
+    public function syncDirectoryProfileFromEntra(array $profile): void
+    {
+        $changed = false;
+
+        foreach ([
+            'first_name' => 50,
+            'last_name' => 50,
+            'display_name' => 120,
+            'title' => 128,
+        ] as $field => $max) {
+            $incoming = $profile[$field] ?? null;
+            if (! is_string($incoming)) {
+                continue;
+            }
+
+            $normalized = trim($incoming);
+            if ($normalized === '') {
+                continue;
+            }
+
+            $normalized = Str::of($normalized)->substr(0, $max)->toString();
+            if ($this->{$field} === $normalized) {
+                continue;
+            }
+
+            $this->{$field} = $normalized;
+            $changed = true;
         }
 
-        $normalized = trim($title);
-        if ($normalized === '') {
-            return;
+        if ($changed) {
+            $this->save();
         }
-
-        if ($this->title === $normalized) {
-            return;
-        }
-
-        $this->title = $normalized;
-        $this->save();
     }
 }

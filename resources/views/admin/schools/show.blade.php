@@ -18,7 +18,7 @@
 
     <dl class="dc-detail">
         <div><dt>Code</dt><dd>{{ $school->code ?: '—' }}</dd></div>
-        <div><dt>Sort order</dt><dd>{{ $school->sort_order ?? '—' }}</dd></div>
+        <div><dt>Manager</dt><dd>{{ $school->manager?->display_name ?: '—' }}</dd></div>
         <div><dt>Active</dt><dd>{{ $school->is_active ? 'Yes' : 'No' }}</dd></div>
     </dl>
 

@@ -33,7 +33,7 @@
 
         <label for="title">Title</label>
         <input id="title" name="title" type="text" maxlength="128" value="{{ old('title', $user->title) }}" placeholder="Directory job title" @disabled(! $canEditAdmin)>
-        <p class="muted" style="margin-top:0.35rem;">Updated from Entra ID on sign-in when Microsoft returns a different job title.</p>
+        <p class="muted" style="margin-top:0.35rem;">Names and title are updated from Entra ID on sign-in when Microsoft returns a different value.</p>
 
         @include('admin.partials.toggle', [
             'id' => 'is_district_admin',
