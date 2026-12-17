@@ -83,26 +83,135 @@ class DailyHtmlDigestTest extends TestCase
         $this->assertSame([], $digest['school_status_tasks']);
     }
 
-    public function test_email_subject_uses_organization_name(): void
+    public function test_email_subject_uses_school_code_and_recipient_display_name(): void
     {
-        Setting::setValue('organization_name', 'Lake County Schools');
         $task = $this->openInstance('Upcoming', '2026-03-15', $this->school);
-        $task->load('targetRole');
+        $task->load(['targetRole', 'school']);
 
         $mail = new ReminderDigestMail($this->user, [$task], [], '2026-03-10', false);
 
-        $this->assertSame('Pending Tasks: Lake County Schools', $mail->envelope()->subject);
+        $this->assertSame('Pending Tasks: NH - Pat Principal', $mail->envelope()->subject);
     }
 
-    public function test_email_subject_with_past_due_tasks_uses_organization_name(): void
+    public function test_email_subject_lists_multiple_school_codes(): void
     {
-        Setting::setValue('organization_name', 'Lake County Schools');
+        $otherSchool = School::factory()->create(['name' => 'South High', 'code' => 'SH']);
+        $taskA = $this->openInstance('A', '2026-03-15', $this->school);
+        $taskB = $this->openInstance('B', '2026-03-15', $otherSchool);
+        $taskA->load(['school', 'targetRole']);
+        $taskB->load(['school', 'targetRole']);
+
+        $mail = new ReminderDigestMail($this->user, [$taskA, $taskB], [], '2026-03-10', false);
+
+        $this->assertSame('Pending Tasks: NH, SH - Pat Principal', $mail->envelope()->subject);
+    }
+
+    public function test_email_subject_uses_school_name_when_code_missing(): void
+    {
+        $this->school->update(['code' => null]);
+        $recipient = User::factory()->create([
+            'first_name' => 'Pat',
+            'last_name' => 'Principal',
+            'display_name' => '',
+        ]);
+        $task = $this->openInstance('Upcoming', '2026-03-15', $this->school->fresh());
+        $task->load(['targetRole', 'school']);
+
+        $mail = new ReminderDigestMail($recipient, [$task], [], '2026-03-10', false);
+
+        $this->assertSame('Pending Tasks: North High - Pat Principal', $mail->envelope()->subject);
+    }
+
+    public function test_email_subject_with_past_due_prefix(): void
+    {
         $task = $this->openInstance('Late', '2026-03-01', $this->school);
-        $task->load('targetRole');
+        $task->load(['targetRole', 'school']);
 
         $mail = new ReminderDigestMail($this->user, [$task], [], '2026-03-10', true);
 
-        $this->assertSame('PAST DUE - Pending Tasks: Lake County Schools', $mail->envelope()->subject);
+        $this->assertSame('PAST DUE - Pending Tasks: NH - Pat Principal', $mail->envelope()->subject);
+    }
+
+    public function test_past_due_email_ccs_school_manager(): void
+    {
+        Mail::fake();
+
+        $manager = User::factory()->create(['email' => 'manager@example.org']);
+        $this->school->update(['manager_user_id' => $manager->id]);
+
+        $this->openInstance('Late', '2026-03-01', $this->school);
+
+        app(ReminderDigestService::class)->sendDailyDigests();
+
+        Mail::assertSent(ReminderDigestMail::class, function (ReminderDigestMail $mail) use ($manager) {
+            $cc = $mail->envelope()->cc ?? [];
+
+            return count($cc) === 1 && $cc[0]->address === $manager->email;
+        });
+    }
+
+    public function test_past_due_does_not_cc_recipient_when_they_are_manager(): void
+    {
+        Mail::fake();
+
+        $this->school->update(['manager_user_id' => $this->user->id]);
+        $this->openInstance('Late', '2026-03-01', $this->school);
+
+        app(ReminderDigestService::class)->sendDailyDigests();
+
+        Mail::assertSent(ReminderDigestMail::class, function (ReminderDigestMail $mail) {
+            $cc = $mail->envelope()->cc ?? [];
+
+            return $cc === [];
+        });
+    }
+
+    public function test_no_manager_cc_when_nothing_is_past_due(): void
+    {
+        Mail::fake();
+
+        $manager = User::factory()->create(['email' => 'manager@example.org']);
+        $this->school->update(['manager_user_id' => $manager->id]);
+
+        $this->openInstance('Soon', '2026-03-15', $this->school);
+
+        app(ReminderDigestService::class)->sendDailyDigests();
+
+        Mail::assertSent(ReminderDigestMail::class, function (ReminderDigestMail $mail) {
+            $cc = $mail->envelope()->cc ?? [];
+
+            return $cc === [];
+        });
+    }
+
+    public function test_past_due_ccs_managers_for_each_school_with_overdue_tasks(): void
+    {
+        Mail::fake();
+
+        $southMgr = User::factory()->create(['email' => 'south-mgr@example.org']);
+        $south = School::factory()->create(['code' => 'SH', 'manager_user_id' => $southMgr->id]);
+        $northMgr = User::factory()->create(['email' => 'north-mgr@example.org']);
+        $this->school->update(['manager_user_id' => $northMgr->id]);
+
+        UserRoleAssignment::query()->create([
+            'user_id' => $this->user->id,
+            'role_id' => $this->role->id,
+            'school_id' => $south->id,
+            'is_active' => true,
+        ]);
+
+        $this->openInstance('Late north', '2026-03-01', $this->school);
+        $this->openInstance('Late south', '2026-03-02', $south);
+
+        app(ReminderDigestService::class)->sendDailyDigests();
+
+        Mail::assertSent(ReminderDigestMail::class, function (ReminderDigestMail $mail) {
+            $emails = array_map(fn ($address) => $address->address, $mail->envelope()->cc ?? []);
+
+            return count($emails) === 2
+                && in_array('north-mgr@example.org', $emails, true)
+                && in_array('south-mgr@example.org', $emails, true);
+        });
     }
 
     public function test_digest_html_includes_https_task_links_warning_icon_and_formatted_dates(): void
@@ -225,15 +334,14 @@ class DailyHtmlDigestTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_preview_scenarios_show_organization_subjects_and_school_status_section(): void
+    public function test_preview_scenarios_show_school_code_subjects_and_formatted_heading(): void
     {
-        Setting::setValue('organization_name', 'Riverside School District');
         $admin = User::factory()->districtAdmin()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.settings.digest-preview', ['scenario' => 'upcoming']))
             ->assertOk()
-            ->assertSee('Pending Tasks: Riverside School District', false)
+            ->assertSee('Pending Tasks: NH - Alex Sample', false)
             ->assertDontSee('PAST DUE -', false)
             ->assertSee('Dec 18, 2026', false)
             ->assertSee('Dec 17, 2026', false)
@@ -242,20 +350,22 @@ class DailyHtmlDigestTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.settings.digest-preview', ['scenario' => 'past-due']))
             ->assertOk()
-            ->assertSee('PAST DUE - Pending Tasks: Riverside School District', false)
+            ->assertSee('PAST DUE - Pending Tasks: NH - Alex Sample', false)
             ->assertSee('Dec 16, 2026', false)
             ->assertSee('past-due-warning.png', false);
 
         $this->actingAs($admin)
             ->get(route('admin.settings.digest-preview', ['scenario' => 'school-status']))
             ->assertOk()
+            ->assertSee('Pending Tasks: NH - Alex Sample', false)
             ->assertSee('Open tasks at your school (other roles)', false)
-            ->assertSee('Counselor caseload review', false);
+            ->assertSee('Dec 17, 2026', false)
+            ->assertSee('Dec 19, 2026', false);
 
         $this->actingAs($admin)
             ->get(route('admin.settings.digest-preview', ['scenario' => 'combined']))
             ->assertOk()
-            ->assertSee('PAST DUE - Pending Tasks: Riverside School District', false)
+            ->assertSee('PAST DUE - Pending Tasks: NH - Alex Sample', false)
             ->assertSee('Your assigned tasks', false)
             ->assertSee('Open tasks at your school (other roles)', false)
             ->assertDontSee('2026-12-17', false);

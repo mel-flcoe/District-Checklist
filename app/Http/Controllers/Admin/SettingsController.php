@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\ReminderDigestMail;
 use App\Models\Role;
+use App\Models\School;
 use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Branding;
@@ -143,14 +144,28 @@ class SettingsController extends Controller
         return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
-    private function previewTask(int $id, string $title, string $dueDate, Role $role): TaskInstance
-    {
+    private function previewTask(
+        int $id,
+        string $title,
+        string $dueDate,
+        Role $role,
+        string $schoolCode = 'NH',
+        string $schoolName = 'North High',
+    ): TaskInstance {
+        $school = new School([
+            'code' => $schoolCode,
+            'name' => $schoolName,
+        ]);
+        $school->id = 1;
+
         return tap(new TaskInstance([
             'title_snapshot' => $title,
             'due_date' => Carbon::parse($dueDate),
-        ]), function (TaskInstance $task) use ($id, $role): void {
+            'school_id' => $school->id,
+        ]), function (TaskInstance $task) use ($id, $role, $school): void {
             $task->id = $id;
             $task->setRelation('targetRole', $role);
+            $task->setRelation('school', $school);
         });
     }
 }

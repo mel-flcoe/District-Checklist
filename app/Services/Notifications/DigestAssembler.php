@@ -50,7 +50,9 @@ class DigestAssembler
 
         $ownTasks = $this->eligibleOwnTasks($user, $today);
         $schoolStatusTasks = $this->sortTasks(
-            $this->tasks->digestSchoolStatusTasks($user, $today)->all(),
+            collect($this->tasks->digestSchoolStatusTasks($user, $today))
+                ->each->loadMissing(['school', 'targetRole'])
+                ->all(),
         );
 
         if ($ownTasks === [] && $schoolStatusTasks === []) {
@@ -88,6 +90,7 @@ class DigestAssembler
     private function eligibleOwnTasks(User $user, CarbonInterface $today): array
     {
         $openTasks = $this->tasks->myCompletableTasks($user);
+        $openTasks->each->loadMissing(['school', 'targetRole']);
         if ($openTasks->isEmpty()) {
             return [];
         }

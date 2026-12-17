@@ -6,6 +6,7 @@ use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Branding;
 use App\Services\DigestSettings;
+use App\Services\Notifications\DigestMailPresentation;
 use App\Support\DateDisplay;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -22,6 +23,8 @@ class ReminderDigestMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    private DigestMailPresentation $presentation;
+
     /**
      * @param  list<TaskInstance>  $ownTasks
      * @param  list<TaskInstance>  $schoolStatusTasks
@@ -32,20 +35,26 @@ class ReminderDigestMail extends Mailable
         public array $schoolStatusTasks,
         public string $digestDate,
         public bool $hasPastDue,
-    ) {}
+    ) {
+        $this->presentation = new DigestMailPresentation(
+            $recipient,
+            $ownTasks,
+            $schoolStatusTasks,
+            $digestDate,
+            $hasPastDue,
+        );
+    }
 
     public function subjectLine(): string
     {
-        $organizationName = app(DigestSettings::class)->organizationName();
-        $prefix = $this->hasPastDue ? 'PAST DUE - ' : '';
-
-        return "{$prefix}Pending Tasks: {$organizationName}";
+        return $this->presentation->subjectLine();
     }
 
     public function envelope(): Envelope
     {
         return new Envelope(
             subject: $this->subjectLine(),
+            cc: $this->presentation->managerCcAddresses(),
         );
     }
 
@@ -71,7 +80,7 @@ class ReminderDigestMail extends Mailable
                 'branding' => app(Branding::class),
                 'organizationName' => $settings->organizationName(),
                 'introHtml' => $settings->introHtml(),
-                'recipientName' => $this->recipient->display_name ?: $this->recipient->first_name,
+                'recipientName' => $this->presentation->recipientDisplayName(),
                 'digestDateDisplay' => DateDisplay::format($this->digestDate),
                 'emailSubject' => $this->subjectLine(),
                 'ownRows' => $this->mapRows($this->ownTasks),
