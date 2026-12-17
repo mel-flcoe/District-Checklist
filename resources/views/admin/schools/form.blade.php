@@ -28,21 +28,26 @@
         @endif
 
         <label for="name">Name</label>
-        <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $school->name) }}" required>
+        <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $school->name) }}" required @disabled(! $canEditAdmin)>
 
         <label for="code">Code</label>
-        <input id="code" name="code" type="text" maxlength="20" value="{{ old('code', $school->code) }}">
+        <input id="code" name="code" type="text" maxlength="20" value="{{ old('code', $school->code) }}" @disabled(! $canEditAdmin)>
 
         <label for="sort_order">Sort order</label>
-        <input id="sort_order" name="sort_order" type="number" value="{{ old('sort_order', $school->sort_order) }}">
+        <input id="sort_order" name="sort_order" type="number" value="{{ old('sort_order', $school->sort_order) }}" @disabled(! $canEditAdmin)>
 
-        <div class="check-row">
-            <input id="is_active" name="is_active" type="checkbox" value="1" @checked(old('is_active', $school->is_active))>
-            <label for="is_active">Active</label>
-        </div>
+        @include('admin.partials.toggle', [
+            'id' => 'is_active',
+            'name' => 'is_active',
+            'label' => 'Active',
+            'checked' => old('is_active', $school->is_active),
+            'disabled' => ! $canEditAdmin,
+        ])
 
         <div class="actions">
-            <button class="dc-btn" type="submit">Save</button>
+            @if ($canEditAdmin)
+                <button class="dc-btn" type="submit">Save</button>
+            @endif
             <a class="dc-btn secondary" href="{{ route('admin.schools.index') }}">Cancel</a>
         </div>
     </form>

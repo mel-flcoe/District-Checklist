@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Mail\Transport\MicrosoftGraphTransport;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -30,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
                 clientSecret: (string) ($graph['client_secret'] ?? ''),
                 saveToSentItems: (bool) ($graph['save_to_sent_items'] ?? false),
             );
+        });
+
+        View::composer('admin.*', function ($view): void {
+            $user = auth()->user();
+            $view->with('canEditAdmin', $user?->canEditDistrictAdmin() ?? false);
         });
     }
 }

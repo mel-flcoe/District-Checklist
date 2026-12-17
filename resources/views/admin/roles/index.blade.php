@@ -7,7 +7,9 @@
 
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">Roles</h1>
-        <a class="dc-btn" href="{{ route('admin.roles.create') }}">Add role</a>
+        @if ($canEditAdmin)
+            <a class="dc-btn" href="{{ route('admin.roles.create') }}">Add role</a>
+        @endif
     </div>
 
     <table class="dc-table" style="margin-top:1.25rem;">
@@ -32,14 +34,18 @@
                     <td>{{ $role->can_create_school_tasks ? 'Yes' : 'No' }}</td>
                     <td>{{ $role->is_active ? 'Yes' : 'No' }}</td>
                     <td style="white-space:nowrap;">
-                        <a class="dc-link" href="{{ route('admin.roles.edit', $role) }}">Edit</a>
-                        @if ($role->is_active)
-                            ·
-                            <form method="post" action="{{ route('admin.roles.destroy', $role) }}" style="display:inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
-                            </form>
+                        @if ($canEditAdmin)
+                            <a class="dc-link" href="{{ route('admin.roles.edit', $role) }}">Edit</a>
+                            @if ($role->is_active)
+                                ·
+                                <form method="post" action="{{ route('admin.roles.destroy', $role) }}" style="display:inline;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
+                                </form>
+                            @endif
+                        @else
+                            <span class="muted">View only</span>
                         @endif
                     </td>
                 </tr>

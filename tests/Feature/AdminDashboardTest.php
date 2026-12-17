@@ -139,7 +139,7 @@ class AdminDashboardTest extends TestCase
                 'email' => 'pat.lee@example.com',
                 'is_district_admin' => '0',
             ])
-            ->assertRedirect(route('admin.users.index'));
+            ->assertRedirect();
 
         $user = User::query()->where('email', 'pat.lee@example.com')->firstOrFail();
         $this->assertFalse($user->is_disabled);

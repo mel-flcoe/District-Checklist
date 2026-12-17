@@ -8,8 +8,10 @@
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">Role assignments</h1>
         <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
-            <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Import CSV</a>
-            <a class="dc-btn" href="{{ route('admin.assignments.create') }}">Assign role</a>
+            @if ($canEditAdmin)
+                <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Import CSV</a>
+                <a class="dc-btn" href="{{ route('admin.assignments.create') }}">Assign role</a>
+            @endif
         </div>
     </div>
 
@@ -43,14 +45,18 @@
                     <td>{{ $assignment->school?->name ?? '—' }}</td>
                     <td>{{ $assignment->is_active ? 'Yes' : 'No' }}</td>
                     <td style="white-space:nowrap;">
-                        <a class="dc-link" href="{{ route('admin.assignments.edit', $assignment) }}">Edit</a>
-                        @if ($assignment->is_active)
-                            ·
-                            <form method="post" action="{{ route('admin.assignments.destroy', $assignment) }}" style="display:inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
-                            </form>
+                        @if ($canEditAdmin)
+                            <a class="dc-link" href="{{ route('admin.assignments.edit', $assignment) }}">Edit</a>
+                            @if ($assignment->is_active)
+                                ·
+                                <form method="post" action="{{ route('admin.assignments.destroy', $assignment) }}" style="display:inline;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
+                                </form>
+                            @endif
+                        @else
+                            <span class="muted">View only</span>
                         @endif
                     </td>
                 </tr>

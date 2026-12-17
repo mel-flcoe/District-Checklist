@@ -50,14 +50,14 @@ Route::middleware('auth')->prefix('school')->name('school.')->group(function () 
 Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
-    Route::resource('schools', SchoolController::class)->except(['show']);
+    Route::resource('schools', SchoolController::class);
     Route::get('/schools/{school}/print', SchoolReportController::class)->name('schools.print');
 
     Route::resource('tasks', TaskDefinitionController::class)
         ->except(['show'])
         ->parameters(['tasks' => 'task']);
 
-    Route::resource('users', UserController::class)->except(['show']);
+    Route::resource('users', UserController::class);
     Route::resource('roles', RoleController::class)->except(['show']);
     Route::resource('assignments', UserRoleAssignmentController::class)
         ->except(['show'])

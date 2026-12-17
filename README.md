@@ -2,7 +2,7 @@
 
 Laravel PHP app for flcoe.org: Microsoft 365 / Entra ID SSO, MySQL `dc_*` tables, configurable logo branding, school/individual task completion, fixed-calendar recurrence, and a SharePoint **Option B** API (`GET /api/me/tasks`) for an SPFx web part.
 
-The app is the **system of record** for users and schools. **`dc_user` does not store an Entra object ID** — after OIDC or API JWT validation, principals are matched by **email** (or email-shaped UPN). District Admin is an **app-managed** flag on `dc_user`.
+The app is the **system of record** for users and schools. **`dc_user` does not store an Entra object ID** — after OIDC or API JWT validation, principals are matched by **email** (or email-shaped UPN). District Admin and District View are **app-managed** flags on `dc_user`. A user cannot have both.
 
 ## Requirements
 
@@ -147,14 +147,16 @@ School creators **cannot** edit/delete district-origin definitions or instances.
 
 ## District Admin dashboard & CRUD
 
-Protected by `auth` + `district.admin` middleware (`dc_user.is_district_admin`). Uses the shared Blade layout with logo.
+Protected by `auth` + `district.admin` middleware. District Admin (`dc_user.is_district_admin`) may read and write. District View (`dc_user.is_district_view`) may open the same screens and is blocked from mutations on the server, including school-task create even when the user also holds a create-school-tasks role. Write controls are hidden for District View. Uses the shared Blade layout with logo and favicon. On/off settings use toggle switches; school multi-select stays checkboxes.
 
 | Route | Purpose |
 | --- | --- |
 | `GET /admin` | School tiles (due ≤7 days + past due; **red** if any past due, else **green**) and schools × tasks status grid |
+| `GET /admin/schools/{school}` | School page opened from the school name: users associated with that school and their roles |
 | `GET /admin/schools/{school}/print` | Printable uncompleted pending / due-soon / past-due report |
+| `GET /admin/users/{user}` | User detail page: identity, District Admin / District View / Disabled, and assigned roles |
 | `/admin/schools`, `/admin/tasks`, `/admin/users`, `/admin/roles`, `/admin/assignments` | CRUD (soft deactivate/disable where applicable) |
-| `GET|PUT /admin/branding` | Logo path or upload → `dc_setting.logo_path` |
+| `GET|PUT /admin/branding` | Logo and favicon path or upload → `dc_setting.logo_path` / `dc_setting.favicon_path` |
 | `GET|POST /admin/import`, `GET /admin/import/template/{kind}` | CSV import for schools, users, district tasks, and role assignments |
 
 Task create/update goes through `TaskDefinitionService` (materializes instances).
@@ -162,7 +164,7 @@ Task create/update goes through `TaskDefinitionService` (materializes instances)
 CSV headers (case-insensitive; UTF-8; comma or semicolon):
 
 - **Schools:** required `name`; optional `code`, `is_active`, `sort_order`. Match existing rows by `code` when present, otherwise exact `name`.
-- **Users:** required `first_name`, `last_name`, `email`; optional `display_name`, `title`, `is_disabled`, `is_district_admin`. Match by email. Do **not** include Entra object IDs. `is_district_admin` is the app-managed flag. If the `title` column is absent, existing titles are left unchanged.
+- **Users:** required `first_name`, `last_name`, `email`; optional `display_name`, `title`, `is_disabled`, `is_district_admin`, `is_district_view`. Match by email. Do **not** include Entra object IDs. District Admin and District View are app-managed flags and cannot both be set. If the `title` column is absent, existing titles are left unchanged.
 - **District tasks:** required `title`, `target_role`, `completion_mode`, `school_target_mode`, `anchor_due_date`, `recurrence`; optional `description`, `school_codes` (semicolon-separated), `recurrence_end_date`, `horizon_months`, `is_active`. Each valid row creates a district-origin definition and materializes instances. The Add district task screen also accepts this CSV.
 - **Role assignments:** required `email`, `role`; optional `school_code`, `is_active`. Match the user by email and the role by name. School-scoped roles require `school_code`; district-scoped roles must leave it empty. Do **not** include Entra object IDs.
 

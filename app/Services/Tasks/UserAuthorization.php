@@ -16,6 +16,9 @@ class UserAuthorization
     /**
      * @return array{
      *     is_district_admin: bool,
+     *     is_district_view: bool,
+     *     can_view_district_admin: bool,
+     *     can_edit_district_admin: bool,
      *     can_complete_own: bool,
      *     can_view_school_status: bool,
      *     can_create_school_tasks: bool,
@@ -30,7 +33,7 @@ class UserAuthorization
         $assignments = $this->activeAssignments($user);
 
         $canComplete = $user->is_district_admin;
-        $canView = $user->is_district_admin;
+        $canView = $user->seesAllSchools();
         $canCreate = $user->is_district_admin;
         $schoolIdsComplete = [];
         $schoolIdsView = [];
@@ -70,6 +73,9 @@ class UserAuthorization
 
         return [
             'is_district_admin' => (bool) $user->is_district_admin,
+            'is_district_view' => (bool) $user->is_district_view,
+            'can_view_district_admin' => $user->canViewDistrictAdmin(),
+            'can_edit_district_admin' => $user->canEditDistrictAdmin(),
             'can_complete_own' => $canComplete,
             'can_view_school_status' => $canView,
             'can_create_school_tasks' => $canCreate,
@@ -111,7 +117,7 @@ class UserAuthorization
 
     public function canViewSchoolStatus(User $user, ?int $schoolId = null): bool
     {
-        if ($user->is_district_admin) {
+        if ($user->seesAllSchools()) {
             return true;
         }
 

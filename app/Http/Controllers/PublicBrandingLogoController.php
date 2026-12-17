@@ -32,7 +32,13 @@ class PublicBrandingLogoController extends Controller
             abort_unless($disk->fileExists($path), 404);
 
             $mime = $disk->mimeType($path);
-            abort_unless(is_string($mime) && str_starts_with($mime, 'image/'), 404);
+            abort_unless(
+                is_string($mime) && (
+                    str_starts_with($mime, 'image/')
+                    || in_array($mime, ['image/x-icon', 'image/vnd.microsoft.icon'], true)
+                ),
+                404,
+            );
 
             return $disk->response($path, headers: [
                 'Cache-Control' => 'public, max-age=3600',

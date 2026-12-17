@@ -17,6 +17,8 @@ class BrandingController extends Controller
             'branding' => $branding,
             'logoPath' => $branding->logoPath(),
             'logoUrl' => $branding->logoUrl(),
+            'faviconPath' => $branding->faviconPath(),
+            'faviconUrl' => $branding->faviconUrl(),
         ]);
     }
 
@@ -25,6 +27,13 @@ class BrandingController extends Controller
         $validated = $request->validate([
             'logo_path' => ['nullable', 'string', 'max:500'],
             'logo_upload' => ['nullable', 'file', 'image', 'max:2048'],
+            'favicon_path' => ['nullable', 'string', 'max:500'],
+            'favicon_upload' => [
+                'nullable',
+                'file',
+                'max:1024',
+                'mimetypes:image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,image/vnd.microsoft.icon',
+            ],
         ]);
 
         if ($request->hasFile('logo_upload')) {
@@ -36,8 +45,15 @@ class BrandingController extends Controller
             Setting::setValue('logo_path', trim($validated['logo_path']));
         }
 
+        if ($request->hasFile('favicon_upload')) {
+            $stored = $request->file('favicon_upload')->store('branding', 'public');
+            Setting::setValue('favicon_path', 'storage/'.$stored);
+        } elseif (array_key_exists('favicon_path', $validated) && filled($validated['favicon_path'])) {
+            Setting::setValue('favicon_path', trim($validated['favicon_path']));
+        }
+
         return redirect()
             ->route('admin.branding.edit')
-            ->with('status', 'Branding logo updated. Current URL: '.$branding->logoUrl());
+            ->with('status', 'Branding updated. Logo URL: '.$branding->logoUrl().' Favicon URL: '.$branding->faviconUrl());
     }
 }

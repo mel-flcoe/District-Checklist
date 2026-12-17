@@ -23,7 +23,7 @@ class SchoolStatusController extends Controller
         $user = $request->user();
         $caps = $auth->capabilities($user);
 
-        if (! $caps['can_view_school_status'] && ! $user->is_district_admin) {
+        if (! $caps['can_view_school_status'] && ! $user->seesAllSchools()) {
             throw new HttpException(403, 'Your role cannot view school status.');
         }
 
@@ -36,7 +36,7 @@ class SchoolStatusController extends Controller
             throw new HttpException(403, 'You cannot view status for that school.');
         }
 
-        $allowedSchoolIds = $user->is_district_admin
+        $allowedSchoolIds = $user->seesAllSchools()
             ? School::query()->active()->orderBy('sort_order')->orderBy('name')->pluck('id')->all()
             : $caps['school_ids_view'];
 

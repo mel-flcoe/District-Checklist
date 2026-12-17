@@ -22,11 +22,11 @@ class SchoolTaskController extends Controller
         $user = auth()->user();
         $caps = $auth->capabilities($user);
 
-        if (! $caps['can_create_school_tasks'] && ! $user->is_district_admin) {
+        if (! $caps['can_create_school_tasks'] && ! $user->seesAllSchools()) {
             throw new HttpException(403, 'Your role cannot create school tasks.');
         }
 
-        $schoolIds = $user->is_district_admin
+        $schoolIds = $user->seesAllSchools()
             ? School::query()->active()->orderBy('sort_order')->orderBy('name')->pluck('id')->all()
             : $caps['school_ids_create'];
 
@@ -53,6 +53,11 @@ class SchoolTaskController extends Controller
         Request $request,
         TaskDefinitionService $definitions,
     ): RedirectResponse {
+        $user = $request->user();
+        if ($user?->is_district_view) {
+            throw new HttpException(403, 'District View cannot create school tasks.');
+        }
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
