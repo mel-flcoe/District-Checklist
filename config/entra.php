@@ -10,6 +10,8 @@ return [
     | Confidential client for the web app (authorization code flow).
     | Users are bound by email claim (or email-shaped UPN) to dc_user.
     | Do NOT store Entra object IDs on dc_user.
+    | On login, directory title is read from the `jobTitle` ID-token claim when present,
+    | otherwise from Microsoft Graph GET /me `jobTitle`. A missing title leaves dc_user.title unchanged.
     |
     */
 

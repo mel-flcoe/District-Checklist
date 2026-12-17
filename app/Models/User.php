@@ -17,6 +17,7 @@ use Illuminate\Notifications\Notifiable;
  * @property string $last_name
  * @property string $email
  * @property string $display_name
+ * @property string|null $title
  * @property bool $is_disabled
  * @property bool $is_district_admin
  */
@@ -32,6 +33,7 @@ class User extends Authenticatable
         'last_name',
         'email',
         'display_name',
+        'title',
         'is_disabled',
         'is_district_admin',
     ];
@@ -78,5 +80,28 @@ class User extends Authenticatable
             ->where('email', $normalized)
             ->where('is_disabled', false)
             ->first();
+    }
+
+    /**
+     * Update the stored directory title when Entra sent a different non-empty value.
+     * A missing Entra title leaves the current value in place.
+     */
+    public function syncTitleFromEntra(?string $title): void
+    {
+        if ($title === null) {
+            return;
+        }
+
+        $normalized = trim($title);
+        if ($normalized === '') {
+            return;
+        }
+
+        if ($this->title === $normalized) {
+            return;
+        }
+
+        $this->title = $normalized;
+        $this->save();
     }
 }

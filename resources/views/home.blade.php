@@ -13,6 +13,9 @@
 
     @auth
         <p>You are signed in as <strong>{{ auth()->user()->email }}</strong>.</p>
+        @if (filled(auth()->user()->title))
+            <p>Title: <strong>{{ auth()->user()->title }}</strong></p>
+        @endif
         @if (auth()->user()->is_district_admin)
             <p style="color:#0b5f8a;font-weight:600;">District Admin privileges are active.</p>
         @endif

@@ -46,7 +46,7 @@ class AdminCsvImportTest extends TestCase
             ->assertOk()
             ->assertSee('CSV import')
             ->assertSee('name, code, is_active, sort_order')
-            ->assertSee('first_name, last_name, email, display_name, is_disabled, is_district_admin')
+            ->assertSee('first_name, last_name, email, display_name, title, is_disabled, is_district_admin')
             ->assertSee('title, target_role, completion_mode, school_target_mode, anchor_due_date, recurrence')
             ->assertSee('email, role, school_code, is_active')
             ->assertSee('Do not include Entra object IDs');
@@ -88,6 +88,7 @@ class AdminCsvImportTest extends TestCase
             'last_name' => 'Lee',
             'email' => 'pat.lee@example.com',
             'display_name' => 'Pat Lee',
+            'title' => 'Assistant Principal',
         ]);
 
         $this->actingAs($admin)
@@ -107,7 +108,9 @@ class AdminCsvImportTest extends TestCase
         $existing->refresh();
         $this->assertSame('pat.lee@example.com', $existing->email);
         $this->assertSame('Patricia Lee', $existing->display_name);
+        $this->assertSame('Assistant Principal', $existing->title);
         $this->assertTrue($existing->is_district_admin);
+        $this->assertTrue(Schema::hasColumn('dc_user', 'title'));
         $this->assertFalse(Schema::hasColumn('dc_user', 'entra_object_id'));
 
         $this->assertDatabaseHas('dc_user', [
@@ -315,9 +318,46 @@ class AdminCsvImportTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
         $this->assertStringContainsString(
-            'first_name,last_name,email,display_name,is_disabled,is_district_admin',
+            'first_name,last_name,email,display_name,title,is_disabled,is_district_admin',
             $response->streamedContent(),
         );
+    }
+
+    public function test_users_csv_title_column_updates_title_and_blank_clears_it(): void
+    {
+        $admin = User::factory()->districtAdmin()->create();
+        $existing = User::factory()->create([
+            'email' => 'pat.lee@example.com',
+            'first_name' => 'Pat',
+            'last_name' => 'Lee',
+            'display_name' => 'Pat Lee',
+            'title' => 'Teacher',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.import.store'), [
+                'kind' => 'users',
+                'csv_file' => $this->csvFile(
+                    "first_name,last_name,email,title\n".
+                    "Pat,Lee,pat.lee@example.com,Principal\n"
+                ),
+            ])
+            ->assertRedirect(route('admin.import.index'))
+            ->assertSessionHas('import_result.updated', 1);
+
+        $this->assertSame('Principal', $existing->fresh()->title);
+
+        $this->actingAs($admin)
+            ->post(route('admin.import.store'), [
+                'kind' => 'users',
+                'csv_file' => $this->csvFile(
+                    "first_name,last_name,email,title\n".
+                    "Pat,Lee,pat.lee@example.com,\n"
+                ),
+            ])
+            ->assertRedirect(route('admin.import.index'));
+
+        $this->assertNull($existing->fresh()->title);
     }
 
     private function csvFile(string $contents): UploadedFile

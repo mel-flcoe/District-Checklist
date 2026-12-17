@@ -254,7 +254,12 @@
                 @if ($navCaps['is_district_admin'])
                     <a class="dc-link" href="{{ route('admin.dashboard') }}">Admin</a>
                 @endif
-                <span style="color: var(--dc-muted); font-size: 0.95rem;">{{ auth()->user()->display_name }}</span>
+                <span style="color: var(--dc-muted); font-size: 0.95rem;">
+                    {{ auth()->user()->display_name }}
+                    @if (filled(auth()->user()->title))
+                        · {{ auth()->user()->title }}
+                    @endif
+                </span>
                 <form method="post" action="{{ route('auth.logout') }}">
                     @csrf
                     <button class="dc-btn secondary" type="submit">Sign out</button>

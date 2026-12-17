@@ -67,9 +67,9 @@ class CsvImportService
             self::KIND_USERS => [
                 'label' => 'Users',
                 'required' => ['first_name', 'last_name', 'email'],
-                'optional' => ['display_name', 'is_disabled', 'is_district_admin'],
-                'example' => 'Pat,Lee,pat.lee@example.com,Pat Lee,0,0',
-                'note' => 'Users are matched by email. Do not include Entra object IDs. District Admin is the app-managed flag.',
+                'optional' => ['display_name', 'title', 'is_disabled', 'is_district_admin'],
+                'example' => 'Pat,Lee,pat.lee@example.com,Pat Lee,Principal,0,0',
+                'note' => 'Users are matched by email. Do not include Entra object IDs. District Admin is the app-managed flag. Title is optional; omit the title column to leave existing titles unchanged.',
             ],
             self::KIND_TASKS => [
                 'label' => 'District tasks',
@@ -464,16 +464,20 @@ class CsvImportService
             $display = trim("{$first} {$last}");
         }
 
+        $title = trim($values['title'] ?? '');
+
         $validator = Validator::make([
             'first_name' => $first,
             'last_name' => $last,
             'email' => $email,
             'display_name' => $display,
+            'title' => $title !== '' ? $title : null,
         ], [
             'first_name' => ['required', 'string', 'max:50'],
             'last_name' => ['required', 'string', 'max:50'],
             'email' => ['required', 'email', 'max:255'],
             'display_name' => ['required', 'string', 'max:120'],
+            'title' => ['nullable', 'string', 'max:128'],
         ]);
 
         if ($validator->fails()) {
@@ -511,6 +515,12 @@ class CsvImportService
             'is_disabled' => in_array('is_disabled', $headers, true) ? $isDisabled : ($existing?->is_disabled ?? false),
             'is_district_admin' => in_array('is_district_admin', $headers, true) ? $isDistrictAdmin : ($existing?->is_district_admin ?? false),
         ];
+
+        if (in_array('title', $headers, true)) {
+            $data['title'] = $title !== '' ? $title : null;
+        } elseif (! $existing) {
+            $data['title'] = null;
+        }
 
         if ($existing) {
             $existing->fill($data)->save();

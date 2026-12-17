@@ -22,6 +22,7 @@ class UserFactory extends Factory
             'last_name' => $last,
             'email' => strtolower(fake()->unique()->safeEmail()),
             'display_name' => "{$first} {$last}",
+            'title' => null,
             'is_disabled' => false,
             'is_district_admin' => false,
         ];

@@ -32,7 +32,7 @@
         <select id="user_id" name="user_id" required>
             @foreach ($users as $user)
                 <option value="{{ $user->id }}" @selected((int) old('user_id', $assignment->user_id) === (int) $user->id)>
-                    {{ $user->display_name }} ({{ $user->email }})
+                    {{ $user->display_name }}@if ($user->title) — {{ $user->title }}@endif ({{ $user->email }})
                 </option>
             @endforeach
         </select>

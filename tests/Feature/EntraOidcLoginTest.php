@@ -1,0 +1,192 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class EntraOidcLoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $tokenUrl = 'https://login.microsoftonline.com/test/oauth2/v2.0/token';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'entra.token_url' => $this->tokenUrl,
+            'entra.client_id' => 'district-checklist-client',
+            'entra.client_secret' => 'test-secret',
+            'entra.redirect_uri' => 'http://localhost/auth/entra/callback',
+        ]);
+    }
+
+    public function test_login_updates_title_when_entra_job_title_differs(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'pat.lee@example.com',
+            'title' => 'Teacher',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            $this->tokenUrl => Http::response([
+                'id_token' => $this->idToken([
+                    'email' => 'pat.lee@example.com',
+                    'jobTitle' => 'Principal',
+                ]),
+                'access_token' => 'graph-access-token',
+            ]),
+        ]);
+
+        $this->withSession(['entra_oauth_state' => 'state-1'])
+            ->get(route('auth.entra.callback', [
+                'state' => 'state-1',
+                'code' => 'auth-code',
+            ]))
+            ->assertRedirect(route('home'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('Principal', $user->fresh()->title);
+        Http::assertSentCount(1);
+    }
+
+    public function test_login_leaves_title_unchanged_when_entra_job_title_matches(): void
+    {
+        $this->freezeTime();
+
+        $user = User::factory()->create([
+            'email' => 'pat.lee@example.com',
+            'title' => 'Principal',
+        ]);
+        $updatedAt = $user->fresh()->updated_at;
+
+        $this->travel(1)->minutes();
+
+        Http::preventStrayRequests();
+        Http::fake([
+            $this->tokenUrl => Http::response([
+                'id_token' => $this->idToken([
+                    'email' => 'pat.lee@example.com',
+                    'jobTitle' => 'Principal',
+                ]),
+                'access_token' => 'graph-access-token',
+            ]),
+        ]);
+
+        $this->withSession(['entra_oauth_state' => 'state-2'])
+            ->get(route('auth.entra.callback', [
+                'state' => 'state-2',
+                'code' => 'auth-code',
+            ]))
+            ->assertRedirect(route('home'));
+
+        $fresh = $user->fresh();
+        $this->assertSame('Principal', $fresh->title);
+        $this->assertTrue($updatedAt->equalTo($fresh->updated_at));
+        Http::assertSentCount(1);
+    }
+
+    public function test_login_leaves_title_unchanged_when_entra_sends_no_title(): void
+    {
+        $this->freezeTime();
+
+        $user = User::factory()->create([
+            'email' => 'pat.lee@example.com',
+            'title' => 'Teacher',
+        ]);
+        $updatedAt = $user->fresh()->updated_at;
+
+        $this->travel(1)->minutes();
+
+        Http::preventStrayRequests();
+        Http::fake([
+            $this->tokenUrl => Http::response([
+                'id_token' => $this->idToken([
+                    'email' => 'pat.lee@example.com',
+                ]),
+                'access_token' => 'graph-access-token',
+            ]),
+            'https://graph.microsoft.com/v1.0/me*' => Http::response([
+                'jobTitle' => null,
+            ]),
+        ]);
+
+        $this->withSession(['entra_oauth_state' => 'state-3'])
+            ->get(route('auth.entra.callback', [
+                'state' => 'state-3',
+                'code' => 'auth-code',
+            ]))
+            ->assertRedirect(route('home'));
+
+        $fresh = $user->fresh();
+        $this->assertSame('Teacher', $fresh->title);
+        $this->assertTrue($updatedAt->equalTo($fresh->updated_at));
+        Http::assertSent(fn ($request) => $request->url() === $this->tokenUrl);
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://graph.microsoft.com/v1.0/me'));
+    }
+
+    public function test_login_updates_title_from_graph_job_title_when_id_token_omits_it(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'pat.lee@example.com',
+            'title' => 'Teacher',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            $this->tokenUrl => Http::response([
+                'id_token' => $this->idToken([
+                    'email' => 'pat.lee@example.com',
+                ]),
+                'access_token' => 'graph-access-token',
+            ]),
+            'https://graph.microsoft.com/v1.0/me*' => Http::response([
+                'jobTitle' => 'Assistant Principal',
+            ]),
+        ]);
+
+        $this->withSession(['entra_oauth_state' => 'state-4'])
+            ->get(route('auth.entra.callback', [
+                'state' => 'state-4',
+                'code' => 'auth-code',
+            ]))
+            ->assertRedirect(route('home'));
+
+        $this->assertSame('Assistant Principal', $user->fresh()->title);
+    }
+
+    public function test_users_index_shows_title(): void
+    {
+        $admin = User::factory()->districtAdmin()->create([
+            'display_name' => 'Pat Admin',
+            'title' => 'District Administrator',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('Title')
+            ->assertSee('District Administrator');
+    }
+
+    /**
+     * @param  array<string, mixed>  $claims
+     */
+    private function idToken(array $claims): string
+    {
+        $header = $this->base64Url(json_encode(['alg' => 'none', 'typ' => 'JWT'], JSON_THROW_ON_ERROR));
+        $payload = $this->base64Url(json_encode($claims, JSON_THROW_ON_ERROR));
+
+        return $header.'.'.$payload.'.sig';
+    }
+
+    private function base64Url(string $value): string
+    {
+        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+    }
+}

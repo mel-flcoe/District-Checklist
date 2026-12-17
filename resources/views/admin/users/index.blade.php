@@ -17,6 +17,7 @@
         <thead>
             <tr>
                 <th>Name</th>
+                <th>Title</th>
                 <th>Email</th>
                 <th>District Admin</th>
                 <th>Disabled</th>
@@ -27,6 +28,7 @@
             @foreach ($users as $user)
                 <tr>
                     <td><strong>{{ $user->display_name }}</strong></td>
+                    <td>{{ $user->title ?: '—' }}</td>
                     <td>{{ $user->email }}</td>
                     <td>{{ $user->is_district_admin ? 'Yes' : 'No' }}</td>
                     <td>{{ $user->is_disabled ? 'Yes' : 'No' }}</td>

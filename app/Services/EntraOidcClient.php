@@ -92,6 +92,50 @@ class EntraOidcClient
     }
 
     /**
+     * Directory job title from the ID token, then Microsoft Graph /me.
+     *
+     * Entra Token configuration emits the optional ID-token claim as `jobTitle`.
+     * Default Graph GET /me also returns `jobTitle`. `job_title` is accepted if a
+     * tenant claims-mapping policy uses the snake_case name. Missing values stay null.
+     *
+     * @param  array{access_token?: string|null, claims?: array<string, mixed>}  $tokens
+     */
+    public function directoryTitleFromLogin(array $tokens): ?string
+    {
+        $claims = is_array($tokens['claims'] ?? null) ? $tokens['claims'] : [];
+        $fromClaims = $this->titleFromClaims($claims);
+        if ($fromClaims !== null) {
+            return $fromClaims;
+        }
+
+        $accessToken = $tokens['access_token'] ?? null;
+        if (! is_string($accessToken) || $accessToken === '') {
+            return null;
+        }
+
+        return $this->jobTitleFromGraph($accessToken);
+    }
+
+    /**
+     * @param  array<string, mixed>  $claims
+     */
+    public function titleFromClaims(array $claims): ?string
+    {
+        foreach (['jobTitle', 'job_title'] as $key) {
+            if (! array_key_exists($key, $claims) || $claims[$key] === null) {
+                continue;
+            }
+
+            $value = $this->normalizeTitle((string) $claims[$key]);
+            if ($value !== null) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Decode JWT payload without verifying signature (login path uses TLS
      * token endpoint; API path must verify via JWKS in production).
      *
@@ -108,6 +152,38 @@ class EntraOidcClient
         $data = json_decode($json, true);
 
         return is_array($data) ? $data : [];
+    }
+
+    private function jobTitleFromGraph(string $accessToken): ?string
+    {
+        $response = Http::withToken($accessToken)
+            ->acceptJson()
+            ->connectTimeout(3)
+            ->timeout(10)
+            ->get('https://graph.microsoft.com/v1.0/me', [
+                '$select' => 'jobTitle',
+            ]);
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $jobTitle = $response->json('jobTitle');
+        if (! is_string($jobTitle)) {
+            return null;
+        }
+
+        return $this->normalizeTitle($jobTitle);
+    }
+
+    private function normalizeTitle(string $title): ?string
+    {
+        $normalized = trim($title);
+        if ($normalized === '') {
+            return null;
+        }
+
+        return Str::of($normalized)->substr(0, 128)->toString();
     }
 
     private function base64UrlDecode(string $value): string

@@ -93,8 +93,11 @@ Local/dev: keep `MAIL_MAILER=log` or `array` (tests).
 3. Set `AZURE_AD_*` in `.env`.
 4. Create the person in `dc_user` (seed includes `district.admin@example.com` as District Admin).
 5. Visit `/login` → Entra authorize → callback exchanges the code → **email claim** → `User::findActiveByEmail`.
+6. After a successful match, the app reads directory title from the Entra ID **`jobTitle`** claim (Token configuration optional ID-token claim). If that claim is absent, it reads Microsoft Graph `GET /me` **`jobTitle`**. When the returned title differs from `dc_user.title`, the user record is updated. If Entra sends no title, the stored value is left unchanged.
 
-Missing or disabled users see "contact district admin." No Entra OID is written to the database.
+Missing or disabled users see "contact district admin." No Entra OID is written to the database. Add the optional ID-token claim `jobTitle` (and Graph `User.Read`) so sign-in can refresh Title.
+
+After deploying this change, run `php artisan migrate --force` so `dc_user.title` exists on the production database.
 
 Routes:
 
@@ -159,7 +162,7 @@ Task create/update goes through `TaskDefinitionService` (materializes instances)
 CSV headers (case-insensitive; UTF-8; comma or semicolon):
 
 - **Schools:** required `name`; optional `code`, `is_active`, `sort_order`. Match existing rows by `code` when present, otherwise exact `name`.
-- **Users:** required `first_name`, `last_name`, `email`; optional `display_name`, `is_disabled`, `is_district_admin`. Match by email. Do **not** include Entra object IDs. `is_district_admin` is the app-managed flag.
+- **Users:** required `first_name`, `last_name`, `email`; optional `display_name`, `title`, `is_disabled`, `is_district_admin`. Match by email. Do **not** include Entra object IDs. `is_district_admin` is the app-managed flag. If the `title` column is absent, existing titles are left unchanged.
 - **District tasks:** required `title`, `target_role`, `completion_mode`, `school_target_mode`, `anchor_due_date`, `recurrence`; optional `description`, `school_codes` (semicolon-separated), `recurrence_end_date`, `horizon_months`, `is_active`. Each valid row creates a district-origin definition and materializes instances. The Add district task screen also accepts this CSV.
 - **Role assignments:** required `email`, `role`; optional `school_code`, `is_active`. Match the user by email and the role by name. School-scoped roles require `school_code`; district-scoped roles must leave it empty. Do **not** include Entra object IDs.
 
@@ -189,7 +192,7 @@ Response shape:
 
 ```json
 {
-  "user": { "id": 1, "email": "...", "display_name": "...", "is_district_admin": false, "capabilities": {} },
+  "user": { "id": 1, "email": "...", "display_name": "...", "title": "...", "is_district_admin": false, "capabilities": {} },
   "tasks": [ { "id": 1, "title": "...", "due_date": "2026-03-15", "display_status": "due_soon", "school": { "id": 1, "name": "..." } } ],
   "meta": { "contract": "GET /api/me/tasks", "timezone": "America/New_York", "due_soon_days": 7 }
 }
