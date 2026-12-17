@@ -13,6 +13,12 @@
         </div>
     </div>
 
+    @include('admin.partials.inactive-toggle', [
+        'showInactive' => $showInactive,
+        'indexRoute' => 'admin.assignments.index',
+        'itemLabel' => 'inactive role assignments',
+    ])
+
     <table class="dc-table" style="margin-top:1.25rem;">
         <thead>
             <tr>
@@ -50,7 +56,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5" class="muted">No assignments yet.</td>
+                    <td colspan="5" class="muted">No role assignments to show.</td>
                 </tr>
             @endforelse
         </tbody>

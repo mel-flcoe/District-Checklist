@@ -13,6 +13,12 @@
         </div>
     </div>
 
+    @include('admin.partials.inactive-toggle', [
+        'showInactive' => $showInactive,
+        'indexRoute' => 'admin.schools.index',
+        'itemLabel' => 'inactive schools',
+    ])
+
     <table class="dc-table" style="margin-top:1.25rem;">
         <thead>
             <tr>
@@ -24,7 +30,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach ($schools as $school)
+            @forelse ($schools as $school)
                 <tr>
                     <td><strong>{{ $school->name }}</strong></td>
                     <td>{{ $school->code ?: '—' }}</td>
@@ -44,7 +50,11 @@
                         @endif
                     </td>
                 </tr>
-            @endforeach
+            @empty
+                <tr>
+                    <td colspan="5" class="muted">No schools to show.</td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
 @endsection

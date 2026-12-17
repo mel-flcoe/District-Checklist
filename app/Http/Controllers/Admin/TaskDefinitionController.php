@@ -8,22 +8,27 @@ use App\Models\School;
 use App\Models\TaskDefinition;
 use App\Services\Branding;
 use App\Services\Tasks\TaskDefinitionService;
+use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TaskDefinitionController extends Controller
 {
-    public function index(Branding $branding): View
+    public function index(Request $request, Branding $branding): View
     {
+        $showInactive = ShowInactive::fromRequest($request);
+
         $definitions = TaskDefinition::query()
             ->with(['targetRole', 'createdAtSchool', 'schools'])
+            ->when(! $showInactive, fn ($query) => $query->where('is_active', true))
             ->orderByDesc('id')
             ->get();
 
         return view('admin.tasks.index', [
             'branding' => $branding,
             'definitions' => $definitions,
+            'showInactive' => $showInactive,
         ]);
     }
 

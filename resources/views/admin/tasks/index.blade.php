@@ -14,6 +14,12 @@
     </div>
     <p class="muted">Uses the task engine to materialize instances (fixed calendar recurrence).</p>
 
+    @include('admin.partials.inactive-toggle', [
+        'showInactive' => $showInactive,
+        'indexRoute' => 'admin.tasks.index',
+        'itemLabel' => 'inactive tasks',
+    ])
+
     <table class="dc-table" style="margin-top:1rem;">
         <thead>
             <tr>
@@ -56,7 +62,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="muted">No task definitions yet.</td>
+                    <td colspan="6" class="muted">No task definitions to show.</td>
                 </tr>
             @endforelse
         </tbody>
