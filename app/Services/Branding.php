@@ -10,8 +10,10 @@ class Branding
 {
     public function logoPath(): string
     {
-        return Setting::getValue('logo_path', config('branding.logo_path'))
-            ?? config('branding.logo_path');
+        $default = (string) config('branding.logo_path');
+        $raw = Setting::getValue('logo_path', $default) ?? $default;
+
+        return $this->brandingPath('logo_path', (string) $raw);
     }
 
     public function logoUrl(): string
@@ -74,8 +76,34 @@ class Branding
 
     public function faviconPath(): string
     {
-        return Setting::getValue('favicon_path', config('branding.favicon_path'))
-            ?? (string) config('branding.favicon_path', $this->logoPath());
+        $default = (string) config('branding.favicon_path', config('branding.logo_path'));
+        $raw = Setting::getValue('favicon_path', $default) ?? $default;
+
+        if ($raw === '' || ($raw === $default && ! $this->hasSetting('favicon_path'))) {
+            return $this->logoPath();
+        }
+
+        return $this->brandingPath('favicon_path', (string) $raw);
+    }
+
+    private function brandingPath(string $key, string $raw): string
+    {
+        $normalized = $this->normalizeStoredPath($raw);
+
+        if ($normalized !== trim($raw) && $this->hasSetting($key)) {
+            Setting::setValue($key, $normalized);
+        }
+
+        return $normalized;
+    }
+
+    private function hasSetting(string $key): bool
+    {
+        try {
+            return Setting::query()->where('key', $key)->exists();
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     public function faviconUrl(): string

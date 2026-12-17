@@ -28,9 +28,26 @@ class BrandingHttpsTest extends TestCase
     {
         Setting::setValue('logo_path', 'http://cdn.example.org/logos/district.png');
 
-        $logoUrl = app(Branding::class)->logoUrl();
+        $branding = app(Branding::class);
 
-        $this->assertSame('https://cdn.example.org/logos/district.png', $logoUrl);
+        $this->assertSame('https://cdn.example.org/logos/district.png', $branding->logoPath());
+        $this->assertSame('https://cdn.example.org/logos/district.png', $branding->logoUrl());
+        $this->assertSame('https://cdn.example.org/logos/district.png', Setting::getValue('logo_path'));
+    }
+
+    public function test_admin_branding_page_shows_https_paths_and_urls(): void
+    {
+        Setting::setValue('logo_path', 'http://cdn.example.org/district-logo.png');
+        Setting::setValue('favicon_path', 'http://cdn.example.org/favicon.ico');
+
+        $admin = User::factory()->districtAdmin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.branding.edit'))
+            ->assertOk()
+            ->assertSee('https://cdn.example.org/district-logo.png', false)
+            ->assertSee('https://cdn.example.org/favicon.ico', false)
+            ->assertDontSee('http://cdn.example.org/', false);
     }
 
     public function test_generated_storage_logo_url_uses_https_when_app_url_is_http(): void
