@@ -14,6 +14,7 @@ return [
     */
 
     'logo_path' => env('BRANDING_LOGO_PATH', 'images/logo-placeholder.svg'),
+    'favicon_path' => env('BRANDING_FAVICON_PATH', env('BRANDING_LOGO_PATH', 'images/logo-placeholder.svg')),
     'logo_alt' => env('BRANDING_LOGO_ALT', 'District Checklist'),
     'organization_name' => env('BRANDING_ORG_NAME', env('APP_NAME', 'District Checklist')),
 

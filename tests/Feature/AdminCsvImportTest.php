@@ -46,7 +46,7 @@ class AdminCsvImportTest extends TestCase
             ->assertOk()
             ->assertSee('CSV import')
             ->assertSee('name, code, is_active, sort_order')
-            ->assertSee('first_name, last_name, email, display_name, title, is_disabled, is_district_admin')
+            ->assertSee('first_name, last_name, email, display_name, title, is_disabled, is_district_admin, is_district_view')
             ->assertSee('title, target_role, completion_mode, school_target_mode, anchor_due_date, recurrence')
             ->assertSee('email, role, school_code, is_active')
             ->assertSee('Do not include Entra object IDs');
@@ -318,7 +318,7 @@ class AdminCsvImportTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
         $this->assertStringContainsString(
-            'first_name,last_name,email,display_name,title,is_disabled,is_district_admin',
+            'first_name,last_name,email,display_name,title,is_disabled,is_district_admin,is_district_view',
             $response->streamedContent(),
         );
     }

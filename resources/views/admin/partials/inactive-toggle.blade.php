@@ -1,16 +1,22 @@
+@php
+    $toggleParams = $toggleParams ?? [];
+    $showUrl = route($indexRoute, array_merge($toggleParams, ['show_inactive' => 1]));
+    $hideUrl = route($indexRoute, array_merge($toggleParams, ['show_inactive' => 0]));
+@endphp
 <div class="dc-inactive-toggle">
-    <div class="check-row">
-        <input
-            id="show_inactive"
-            type="checkbox"
-            value="1"
-            @checked($showInactive)
-            onchange="window.location.href = this.checked ? @js(route($indexRoute, ['show_inactive' => 1])) : @js(route($indexRoute, ['show_inactive' => 0]))"
-        >
-        <label for="show_inactive">Show {{ $itemLabel }}</label>
-    </div>
+    @include('admin.partials.toggle', [
+        'id' => 'show_inactive',
+        'name' => 'show_inactive',
+        'label' => 'Show '.$itemLabel,
+        'checked' => $showInactive,
+        'omitName' => true,
+        'onchange' => 'window.location.href = this.checked ? '.json_encode($showUrl).' : '.json_encode($hideUrl),
+    ])
     <noscript>
-        <form method="get" action="{{ route($indexRoute) }}">
+        <form method="get" action="{{ route($indexRoute, $toggleParams) }}">
+            @foreach ($toggleParams as $param => $value)
+                <input type="hidden" name="{{ $param }}" value="{{ $value }}">
+            @endforeach
             <label for="show_inactive_fallback">Show {{ $itemLabel }}</label>
             <select id="show_inactive_fallback" name="show_inactive">
                 <option value="1" @selected($showInactive)>Yes</option>

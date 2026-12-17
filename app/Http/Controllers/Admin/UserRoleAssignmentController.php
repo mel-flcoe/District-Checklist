@@ -8,6 +8,7 @@ use App\Models\School;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Services\Branding;
+use App\Support\AdminReturnTo;
 use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,9 +51,12 @@ class UserRoleAssignmentController extends Controller
         $data = $this->validated($request);
         UserRoleAssignment::query()->create($data);
 
-        return redirect()
-            ->route('admin.assignments.index')
-            ->with('status', 'Role assignment created.');
+        return AdminReturnTo::redirect(
+            $request,
+            'admin.assignments.index',
+            [],
+            'Role assignment created.',
+        );
     }
 
     public function edit(Branding $branding, UserRoleAssignment $assignment): View
@@ -71,19 +75,25 @@ class UserRoleAssignmentController extends Controller
     {
         $assignment->fill($this->validated($request, $assignment))->save();
 
-        return redirect()
-            ->route('admin.assignments.index')
-            ->with('status', 'Role assignment updated.');
+        return AdminReturnTo::redirect(
+            $request,
+            'admin.assignments.index',
+            [],
+            'Role assignment updated.',
+        );
     }
 
-    public function destroy(UserRoleAssignment $assignment): RedirectResponse
+    public function destroy(Request $request, UserRoleAssignment $assignment): RedirectResponse
     {
         $assignment->is_active = false;
         $assignment->save();
 
-        return redirect()
-            ->route('admin.assignments.index')
-            ->with('status', 'Role assignment deactivated.');
+        return AdminReturnTo::redirect(
+            $request,
+            'admin.assignments.index',
+            [],
+            'Role assignment deactivated.',
+        );
     }
 
     /**

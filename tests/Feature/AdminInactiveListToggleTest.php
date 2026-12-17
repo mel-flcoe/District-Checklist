@@ -16,40 +16,69 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_users_index_shows_disabled_users_by_default(): void
     {
-        $admin = User::factory()->districtAdmin()->create(['display_name' => 'Active Admin']);
-        User::factory()->disabled()->create(['display_name' => 'Disabled Dana']);
+        $admin = User::factory()->districtAdmin()->create([
+            'first_name' => 'Active',
+            'last_name' => 'Admin',
+            'display_name' => 'Active Admin',
+        ]);
+        User::factory()->disabled()->create([
+            'first_name' => 'Disabled',
+            'last_name' => 'Dana',
+            'display_name' => 'Disabled Dana',
+        ]);
 
         $this->actingAs($admin)
             ->get(route('admin.users.index'))
             ->assertOk()
             ->assertSee('Show inactive users')
-            ->assertSee('Active Admin')
-            ->assertSee('Disabled Dana');
+            ->assertSee('Active')
+            ->assertSee('Admin')
+            ->assertSee('Disabled')
+            ->assertSee('Dana');
     }
 
     public function test_users_index_hides_disabled_users_when_toggle_is_off(): void
     {
-        $admin = User::factory()->districtAdmin()->create(['display_name' => 'Active Admin']);
-        User::factory()->disabled()->create(['display_name' => 'Disabled Dana']);
+        $admin = User::factory()->districtAdmin()->create([
+            'first_name' => 'Active',
+            'last_name' => 'Admin',
+            'display_name' => 'Active Admin',
+        ]);
+        User::factory()->disabled()->create([
+            'first_name' => 'Disabled',
+            'last_name' => 'Dana',
+            'display_name' => 'Disabled Dana',
+        ]);
 
         $this->actingAs($admin)
             ->get(route('admin.users.index', ['show_inactive' => 0]))
             ->assertOk()
             ->assertSee('Show inactive users')
-            ->assertSee('Active Admin')
-            ->assertDontSee('Disabled Dana');
+            ->assertSee('Active')
+            ->assertSee('Admin')
+            ->assertDontSee('Dana');
     }
 
     public function test_users_index_shows_disabled_users_when_toggle_is_on(): void
     {
-        $admin = User::factory()->districtAdmin()->create(['display_name' => 'Active Admin']);
-        User::factory()->disabled()->create(['display_name' => 'Disabled Dana']);
+        $admin = User::factory()->districtAdmin()->create([
+            'first_name' => 'Active',
+            'last_name' => 'Admin',
+            'display_name' => 'Active Admin',
+        ]);
+        User::factory()->disabled()->create([
+            'first_name' => 'Disabled',
+            'last_name' => 'Dana',
+            'display_name' => 'Disabled Dana',
+        ]);
 
         $this->actingAs($admin)
             ->get(route('admin.users.index', ['show_inactive' => 1]))
             ->assertOk()
-            ->assertSee('Active Admin')
-            ->assertSee('Disabled Dana');
+            ->assertSee('Active')
+            ->assertSee('Admin')
+            ->assertSee('Disabled')
+            ->assertSee('Dana');
     }
 
     public function test_schools_index_shows_inactive_schools_by_default(): void

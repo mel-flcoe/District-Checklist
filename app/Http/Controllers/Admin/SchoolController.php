@@ -29,6 +29,25 @@ class SchoolController extends Controller
         ]);
     }
 
+    public function show(Request $request, Branding $branding, School $school): View
+    {
+        $showInactive = ShowInactive::fromRequest($request);
+
+        $assignments = $school->roleAssignments()
+            ->with(['user', 'role'])
+            ->when(! $showInactive, fn ($query) => $query->where('is_active', true))
+            ->orderByDesc('is_active')
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.schools.show', [
+            'branding' => $branding,
+            'school' => $school,
+            'assignments' => $assignments,
+            'showInactive' => $showInactive,
+        ]);
+    }
+
     public function create(Branding $branding): View
     {
         return view('admin.schools.form', [

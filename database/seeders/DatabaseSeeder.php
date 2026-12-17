@@ -67,6 +67,20 @@ class DatabaseSeeder extends Seeder
                 'title' => null,
                 'is_disabled' => false,
                 'is_district_admin' => true,
+                'is_district_view' => false,
+            ]
+        );
+
+        User::query()->firstOrCreate(
+            ['email' => 'district.view@example.com'],
+            [
+                'first_name' => 'District',
+                'last_name' => 'Viewer',
+                'display_name' => 'District Viewer',
+                'title' => null,
+                'is_disabled' => false,
+                'is_district_admin' => false,
+                'is_district_view' => true,
             ]
         );
     }

@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', config('branding.organization_name'))</title>
+    @php($branding = $branding ?? app(\App\Services\Branding::class))
+    <link rel="icon" href="{{ $branding->faviconUrl() }}">
     <style>
         :root {
             --dc-ink: #1a2332;
@@ -138,6 +140,62 @@
         .check-row label { margin: 0; font-weight: 500; text-align: left; }
         .dc-inactive-toggle { margin: 1rem 0 0; }
         .dc-inactive-toggle .check-row { margin: 0; }
+        .dc-toggle,
+        .dc-form label.dc-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            cursor: pointer;
+            font-weight: 500;
+            margin: 0;
+        }
+        .dc-toggle input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+            margin: 0;
+        }
+        .dc-toggle-track {
+            display: inline-block;
+            width: 2.4rem;
+            height: 1.3rem;
+            border-radius: 999px;
+            background: #c5d0db;
+            position: relative;
+            flex: 0 0 auto;
+            transition: background 0.15s ease;
+        }
+        .dc-toggle-track::after {
+            content: "";
+            position: absolute;
+            top: 0.15rem;
+            left: 0.15rem;
+            width: 1rem;
+            height: 1rem;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(26, 35, 50, 0.25);
+            transition: transform 0.15s ease;
+        }
+        .dc-toggle input:checked + .dc-toggle-track { background: var(--dc-accent); }
+        .dc-toggle input:checked + .dc-toggle-track::after { transform: translateX(1.1rem); }
+        .dc-toggle input:focus-visible + .dc-toggle-track { outline: 2px solid var(--dc-accent); outline-offset: 2px; }
+        .dc-toggle input:disabled + .dc-toggle-track { opacity: 0.55; }
+        .dc-toggle input:disabled ~ .dc-toggle-text { color: var(--dc-muted); }
+        .dc-sort { color: inherit; text-decoration: none; }
+        .dc-sort:hover { text-decoration: underline; }
+        .dc-table a.dc-link { color: var(--dc-accent); text-decoration: none; font-weight: 600; }
+        .dc-table a.dc-link:hover { text-decoration: underline; }
+        .dc-detail {
+            display: grid;
+            gap: 0.65rem;
+            margin: 1rem 0 1.25rem;
+            max-width: 36rem;
+        }
+        .dc-detail div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.75rem; }
+        .dc-detail dt { font-weight: 700; }
+        .dc-detail dd { margin: 0; }
         .dc-form .check-row input[type="checkbox"] {
             width: auto;
             max-width: none;
@@ -247,13 +305,13 @@
         <nav class="dc-nav">
             @auth
                 <a class="dc-link" href="{{ route('school.my-tasks') }}">My tasks</a>
-                @if ($navCaps['can_view_school_status'] || $navCaps['is_district_admin'])
+                @if ($navCaps['can_view_school_status'] || $navCaps['can_view_district_admin'])
                     <a class="dc-link" href="{{ route('school.status') }}">School status</a>
                 @endif
-                @if ($navCaps['can_create_school_tasks'] || $navCaps['is_district_admin'])
+                @if ($navCaps['can_create_school_tasks'] || $navCaps['is_district_admin'] || $navCaps['is_district_view'])
                     <a class="dc-link" href="{{ route('school.tasks.create') }}">Create task</a>
                 @endif
-                @if ($navCaps['is_district_admin'])
+                @if ($navCaps['can_view_district_admin'])
                     <a class="dc-link" href="{{ route('admin.dashboard') }}">Admin</a>
                 @endif
                 <span style="color: var(--dc-muted); font-size: 0.95rem;">

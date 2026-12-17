@@ -8,3 +8,4 @@
     <a href="{{ route('admin.branding.edit') }}" @class(['active' => request()->routeIs('admin.branding.*')])>Branding</a>
     <a href="{{ route('admin.import.index') }}" @class(['active' => request()->routeIs('admin.import.*')])>Import</a>
 </nav>
+@include('admin.partials.readonly-banner')

@@ -26,7 +26,7 @@
                 </div>
             </a>
         @empty
-            <p class="muted">No active schools yet. <a href="{{ route('admin.schools.create') }}">Add a school</a>.</p>
+            <p class="muted">No active schools yet.@if ($canEditAdmin) <a href="{{ route('admin.schools.create') }}">Add a school</a>.@endif</p>
         @endforelse
     </div>
 

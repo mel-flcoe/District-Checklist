@@ -105,7 +105,7 @@ class TaskQueryService
             ->orderBy('due_date')
             ->orderBy('id');
 
-        if ($user->is_district_admin) {
+        if ($user->seesAllSchools()) {
             if ($schoolId !== null) {
                 $query->where('school_id', $schoolId);
             }

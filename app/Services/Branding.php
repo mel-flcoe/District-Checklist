@@ -16,8 +16,11 @@ class Branding
 
     public function logoUrl(): string
     {
-        $path = $this->logoPath();
+        return $this->publicUrl($this->logoPath());
+    }
 
+    private function publicUrl(string $path): string
+    {
         if (Str::startsWith($path, ['http://', 'https://', '//'])) {
             return $path;
         }
@@ -32,6 +35,17 @@ class Branding
     public function logoAlt(): string
     {
         return (string) config('branding.logo_alt');
+    }
+
+    public function faviconPath(): string
+    {
+        return Setting::getValue('favicon_path', config('branding.favicon_path'))
+            ?? (string) config('branding.favicon_path', $this->logoPath());
+    }
+
+    public function faviconUrl(): string
+    {
+        return $this->publicUrl($this->faviconPath());
     }
 
     public function organizationName(): string

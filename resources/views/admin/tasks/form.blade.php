@@ -24,7 +24,9 @@
                 <label for="task_csv_file">CSV file</label>
                 <input id="task_csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" required>
                 <div class="actions">
-                    <button class="dc-btn" type="submit">Import district tasks</button>
+                    @if ($canEditAdmin)
+                        <button class="dc-btn" type="submit">Import district tasks</button>
+                    @endif
                     <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Open CSV import</a>
                 </div>
             </form>
@@ -128,13 +130,18 @@
         <label for="horizon_months">Materialize horizon (months)</label>
         <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', $definition->horizon_months ?? 3) }}">
 
-        <div class="check-row">
-            <input id="is_active" name="is_active" type="checkbox" value="1" @checked(old('is_active', $definition->is_active ?? true))>
-            <label for="is_active">Active</label>
-        </div>
+        @include('admin.partials.toggle', [
+            'id' => 'is_active',
+            'name' => 'is_active',
+            'label' => 'Active',
+            'checked' => old('is_active', $definition->is_active ?? true),
+            'disabled' => ! $canEditAdmin,
+        ])
 
         <div class="actions">
-            <button class="dc-btn" type="submit">Save</button>
+            @if ($canEditAdmin)
+                <button class="dc-btn" type="submit">Save</button>
+            @endif
             <a class="dc-btn secondary" href="{{ route('admin.tasks.index') }}">Cancel</a>
         </div>
     </form>

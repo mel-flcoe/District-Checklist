@@ -27,6 +27,9 @@
         @if ($mode === 'edit')
             @method('PUT')
         @endif
+        @if (request()->filled('return_to'))
+            <input type="hidden" name="return_to" value="{{ request()->query('return_to') }}">
+        @endif
 
         <label for="user_id">User</label>
         <select id="user_id" name="user_id" required>
@@ -56,13 +59,18 @@
             @endforeach
         </select>
 
-        <div class="check-row">
-            <input id="is_active" name="is_active" type="checkbox" value="1" @checked(old('is_active', $assignment->is_active ?? true))>
-            <label for="is_active">Active</label>
-        </div>
+        @include('admin.partials.toggle', [
+            'id' => 'is_active',
+            'name' => 'is_active',
+            'label' => 'Active',
+            'checked' => old('is_active', $assignment->is_active ?? true),
+            'disabled' => ! $canEditAdmin,
+        ])
 
         <div class="actions">
-            <button class="dc-btn" type="submit">Save</button>
+            @if ($canEditAdmin)
+                <button class="dc-btn" type="submit">Save</button>
+            @endif
             <a class="dc-btn secondary" href="{{ route('admin.assignments.index') }}">Cancel</a>
         </div>
     </form>

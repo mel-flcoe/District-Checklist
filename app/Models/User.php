@@ -20,6 +20,7 @@ use Illuminate\Notifications\Notifiable;
  * @property string|null $title
  * @property bool $is_disabled
  * @property bool $is_district_admin
+ * @property bool $is_district_view
  */
 class User extends Authenticatable
 {
@@ -36,6 +37,7 @@ class User extends Authenticatable
         'title',
         'is_disabled',
         'is_district_admin',
+        'is_district_view',
     ];
 
     protected function casts(): array
@@ -43,6 +45,7 @@ class User extends Authenticatable
         return [
             'is_disabled' => 'boolean',
             'is_district_admin' => 'boolean',
+            'is_district_view' => 'boolean',
         ];
     }
 
@@ -67,6 +70,30 @@ class User extends Authenticatable
     public function scopeActive($query)
     {
         return $query->where('is_disabled', false);
+    }
+
+    /**
+     * District Admin and District View may open district admin screens.
+     */
+    public function canViewDistrictAdmin(): bool
+    {
+        return ! $this->is_disabled && ($this->is_district_admin || $this->is_district_view);
+    }
+
+    /**
+     * Only District Admin may change district admin data.
+     */
+    public function canEditDistrictAdmin(): bool
+    {
+        return ! $this->is_disabled && $this->is_district_admin;
+    }
+
+    /**
+     * District Admin and District View see every school on status boards.
+     */
+    public function seesAllSchools(): bool
+    {
+        return $this->canViewDistrictAdmin();
     }
 
     /**

@@ -9,24 +9,41 @@ use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    /** @var list<string> */
+    private const SORTABLE_COLUMNS = [
+        'first_name',
+        'last_name',
+        'title',
+        'email',
+        'is_district_admin',
+        'is_district_view',
+        'is_disabled',
+    ];
+
     public function index(Request $request, Branding $branding): View
     {
         $showInactive = ShowInactive::fromRequest($request);
+        [$sort, $direction] = $this->sortState($request);
 
         $users = User::query()
             ->when(! $showInactive, fn ($query) => $query->active())
+            ->orderBy($sort, $direction)
             ->orderBy('last_name')
             ->orderBy('first_name')
+            ->orderBy('id')
             ->get();
 
         return view('admin.users.index', [
             'branding' => $branding,
             'users' => $users,
             'showInactive' => $showInactive,
+            'sort' => $sort,
+            'direction' => $direction,
         ]);
     }
 
@@ -37,6 +54,7 @@ class UserController extends Controller
             'user' => new User([
                 'is_disabled' => false,
                 'is_district_admin' => false,
+                'is_district_view' => false,
             ]),
             'mode' => 'create',
         ]);
@@ -44,29 +62,43 @@ class UserController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validated($request);
-        User::query()->create($data);
+        $user = User::query()->create($this->validatedIdentity($request));
 
         return redirect()
-            ->route('admin.users.index')
+            ->route('admin.users.show', $user)
             ->with('status', 'User created.');
     }
 
-    public function edit(Branding $branding, User $user): View
+    public function show(Request $request, Branding $branding, User $user): View
     {
-        return view('admin.users.form', [
+        $showInactive = ShowInactive::fromRequest($request);
+
+        $assignments = $user->roleAssignments()
+            ->with(['role', 'school'])
+            ->when(! $showInactive, fn ($query) => $query->where('is_active', true))
+            ->orderByDesc('is_active')
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.users.show', [
             'branding' => $branding,
             'user' => $user,
-            'mode' => 'edit',
+            'assignments' => $assignments,
+            'showInactive' => $showInactive,
         ]);
+    }
+
+    public function edit(User $user): RedirectResponse
+    {
+        return redirect()->route('admin.users.show', $user);
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $user->fill($this->validated($request, $user))->save();
+        $user->fill($this->validatedFlags($request))->save();
 
         return redirect()
-            ->route('admin.users.index')
+            ->route('admin.users.show', $user)
             ->with('status', 'User updated.');
     }
 
@@ -84,9 +116,24 @@ class UserController extends Controller
     }
 
     /**
-     * @return array{first_name: string, last_name: string, email: string, display_name: string, title: ?string, is_disabled: bool, is_district_admin: bool}
+     * @return array{0: string, 1: string}
      */
-    private function validated(Request $request, ?User $existing = null): array
+    private function sortState(Request $request): array
+    {
+        $sort = (string) $request->query('sort', 'last_name');
+        if (! in_array($sort, self::SORTABLE_COLUMNS, true)) {
+            return ['last_name', 'asc'];
+        }
+
+        $direction = strtolower((string) $request->query('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+
+        return [$sort, $direction];
+    }
+
+    /**
+     * @return array{first_name: string, last_name: string, email: string, display_name: string, title: ?string, is_disabled: bool, is_district_admin: bool, is_district_view: bool}
+     */
+    private function validatedIdentity(Request $request): array
     {
         $validated = $request->validate([
             'first_name' => ['required', 'string', 'max:50'],
@@ -95,14 +142,16 @@ class UserController extends Controller
                 'required',
                 'email',
                 'max:255',
-                Rule::unique('dc_user', 'email')->ignore($existing?->id),
+                Rule::unique('dc_user', 'email'),
             ],
             'display_name' => ['nullable', 'string', 'max:120'],
             'title' => ['nullable', 'string', 'max:128'],
             'is_disabled' => ['sometimes', 'boolean'],
             'is_district_admin' => ['sometimes', 'boolean'],
+            'is_district_view' => ['sometimes', 'boolean'],
         ]);
 
+        $flags = $this->exclusiveDistrictFlags($request);
         $first = $validated['first_name'];
         $last = $validated['last_name'];
         $display = trim((string) ($validated['display_name'] ?? ''));
@@ -119,7 +168,48 @@ class UserController extends Controller
             'display_name' => $display,
             'title' => $title !== '' ? $title : null,
             'is_disabled' => $request->boolean('is_disabled'),
-            'is_district_admin' => $request->boolean('is_district_admin'),
+            'is_district_admin' => $flags['is_district_admin'],
+            'is_district_view' => $flags['is_district_view'],
+        ];
+    }
+
+    /**
+     * @return array{is_disabled: bool, is_district_admin: bool, is_district_view: bool}
+     */
+    private function validatedFlags(Request $request): array
+    {
+        $request->validate([
+            'is_disabled' => ['sometimes', 'boolean'],
+            'is_district_admin' => ['sometimes', 'boolean'],
+            'is_district_view' => ['sometimes', 'boolean'],
+        ]);
+
+        $flags = $this->exclusiveDistrictFlags($request);
+
+        return [
+            'is_disabled' => $request->boolean('is_disabled'),
+            'is_district_admin' => $flags['is_district_admin'],
+            'is_district_view' => $flags['is_district_view'],
+        ];
+    }
+
+    /**
+     * @return array{is_district_admin: bool, is_district_view: bool}
+     */
+    private function exclusiveDistrictFlags(Request $request): array
+    {
+        $isDistrictAdmin = $request->boolean('is_district_admin');
+        $isDistrictView = $request->boolean('is_district_view');
+
+        if ($isDistrictAdmin && $isDistrictView) {
+            throw ValidationException::withMessages([
+                'is_district_view' => 'A user cannot have both District Admin and District View.',
+            ]);
+        }
+
+        return [
+            'is_district_admin' => $isDistrictAdmin,
+            'is_district_view' => $isDistrictView,
         ];
     }
 }

@@ -39,25 +39,39 @@
         <label for="description">Description</label>
         <textarea id="description" name="description" rows="3">{{ old('description', $role->description) }}</textarea>
 
-        <div class="check-row">
-            <input id="can_complete_own" name="can_complete_own" type="checkbox" value="1" @checked(old('can_complete_own', $role->can_complete_own))>
-            <label for="can_complete_own">Can complete own tasks</label>
-        </div>
-        <div class="check-row">
-            <input id="can_view_school_status" name="can_view_school_status" type="checkbox" value="1" @checked(old('can_view_school_status', $role->can_view_school_status))>
-            <label for="can_view_school_status">Can view school status</label>
-        </div>
-        <div class="check-row">
-            <input id="can_create_school_tasks" name="can_create_school_tasks" type="checkbox" value="1" @checked(old('can_create_school_tasks', $role->can_create_school_tasks))>
-            <label for="can_create_school_tasks">Can create school tasks</label>
-        </div>
-        <div class="check-row">
-            <input id="is_active" name="is_active" type="checkbox" value="1" @checked(old('is_active', $role->is_active))>
-            <label for="is_active">Active</label>
-        </div>
+        @include('admin.partials.toggle', [
+            'id' => 'can_complete_own',
+            'name' => 'can_complete_own',
+            'label' => 'Can complete own tasks',
+            'checked' => old('can_complete_own', $role->can_complete_own),
+            'disabled' => ! $canEditAdmin,
+        ])
+        @include('admin.partials.toggle', [
+            'id' => 'can_view_school_status',
+            'name' => 'can_view_school_status',
+            'label' => 'Can view school status',
+            'checked' => old('can_view_school_status', $role->can_view_school_status),
+            'disabled' => ! $canEditAdmin,
+        ])
+        @include('admin.partials.toggle', [
+            'id' => 'can_create_school_tasks',
+            'name' => 'can_create_school_tasks',
+            'label' => 'Can create school tasks',
+            'checked' => old('can_create_school_tasks', $role->can_create_school_tasks),
+            'disabled' => ! $canEditAdmin,
+        ])
+        @include('admin.partials.toggle', [
+            'id' => 'is_active',
+            'name' => 'is_active',
+            'label' => 'Active',
+            'checked' => old('is_active', $role->is_active),
+            'disabled' => ! $canEditAdmin,
+        ])
 
         <div class="actions">
-            <button class="dc-btn" type="submit">Save</button>
+            @if ($canEditAdmin)
+                <button class="dc-btn" type="submit">Save</button>
+            @endif
             <a class="dc-btn secondary" href="{{ route('admin.roles.index') }}">Cancel</a>
         </div>
     </form>

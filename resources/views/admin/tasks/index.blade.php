@@ -9,7 +9,9 @@
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">Task definitions</h1>
         <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
             <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Import CSV</a>
-            <a class="dc-btn" href="{{ route('admin.tasks.create') }}">Add district task</a>
+            @if ($canEditAdmin)
+                <a class="dc-btn" href="{{ route('admin.tasks.create') }}">Add district task</a>
+            @endif
         </div>
     </div>
     <p class="muted">Uses the task engine to materialize instances (fixed calendar recurrence).</p>
@@ -49,14 +51,18 @@
                     <td>{{ $definition->targetRole?->name }}</td>
                     <td>{{ $definition->is_active ? 'Yes' : 'No' }}</td>
                     <td style="white-space:nowrap;">
-                        <a class="dc-link" href="{{ route('admin.tasks.edit', $definition) }}">Edit</a>
-                        @if ($definition->is_active)
-                            ·
-                            <form method="post" action="{{ route('admin.tasks.destroy', $definition) }}" style="display:inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
-                            </form>
+                        @if ($canEditAdmin)
+                            <a class="dc-link" href="{{ route('admin.tasks.edit', $definition) }}">Edit</a>
+                            @if ($definition->is_active)
+                                ·
+                                <form method="post" action="{{ route('admin.tasks.destroy', $definition) }}" style="display:inline;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
+                                </form>
+                            @endif
+                        @else
+                            <span class="muted">View only</span>
                         @endif
                     </td>
                 </tr>

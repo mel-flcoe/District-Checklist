@@ -37,7 +37,9 @@
         <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" required>
 
         <div class="actions">
-            <button class="dc-btn" type="submit">Import CSV</button>
+            @if ($canEditAdmin)
+                <button class="dc-btn" type="submit">Import CSV</button>
+            @endif
             <a class="dc-btn secondary" href="{{ route('admin.dashboard') }}">Cancel</a>
         </div>
     </form>
