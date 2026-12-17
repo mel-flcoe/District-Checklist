@@ -67,22 +67,6 @@ class BrandingHttpsTest extends TestCase
         $this->assertStringNotContainsString('http://', $logoUrl);
     }
 
-    public function test_saving_http_logo_path_persists_https(): void
-    {
-        $admin = User::factory()->districtAdmin()->create();
-
-        $this->actingAs($admin)
-            ->put(route('admin.settings.update'), $this->settingsFormPayload([
-                'logo_path' => 'http://assets.example.net/logo.svg',
-            ]))
-            ->assertRedirect(route('admin.settings.edit'));
-
-        $this->assertSame(
-            'https://assets.example.net/logo.svg',
-            Setting::getValue('logo_path'),
-        );
-    }
-
     public function test_digest_email_logo_src_uses_https(): void
     {
         Storage::fake('public');

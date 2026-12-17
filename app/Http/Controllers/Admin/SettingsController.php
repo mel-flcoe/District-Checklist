@@ -42,9 +42,7 @@ class SettingsController extends Controller
             'digest_intro_html' => ['nullable', 'string', 'max:20000'],
             'digest_send_time' => ['required', 'date_format:H:i'],
             'digest_timezone' => ['required', 'timezone:all'],
-            'logo_path' => ['nullable', 'string', 'max:500'],
             'logo_upload' => ['nullable', 'file', 'image', 'max:2048'],
-            'favicon_path' => ['nullable', 'string', 'max:500'],
             'favicon_upload' => [
                 'nullable',
                 'file',
@@ -60,15 +58,11 @@ class SettingsController extends Controller
         if ($request->hasFile('logo_upload')) {
             $stored = $request->file('logo_upload')->store('branding', 'public');
             \App\Models\Setting::setValue('logo_path', 'storage/'.$stored);
-        } elseif (array_key_exists('logo_path', $validated) && filled($validated['logo_path'])) {
-            \App\Models\Setting::setValue('logo_path', $branding->normalizeStoredPath($validated['logo_path']));
         }
 
         if ($request->hasFile('favicon_upload')) {
             $stored = $request->file('favicon_upload')->store('branding', 'public');
             \App\Models\Setting::setValue('favicon_path', 'storage/'.$stored);
-        } elseif (array_key_exists('favicon_path', $validated) && filled($validated['favicon_path'])) {
-            \App\Models\Setting::setValue('favicon_path', $branding->normalizeStoredPath($validated['favicon_path']));
         }
 
         return redirect()

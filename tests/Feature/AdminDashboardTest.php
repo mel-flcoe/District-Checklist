@@ -254,18 +254,10 @@ class AdminDashboardTest extends TestCase
         $this->assertNotNull($pending->id);
     }
 
-    public function test_branding_logo_path_and_upload(): void
+    public function test_branding_logo_upload(): void
     {
         Storage::fake('public');
         $admin = User::factory()->districtAdmin()->create();
-
-        $this->actingAs($admin)
-            ->put(route('admin.settings.update'), $this->settingsFormPayload([
-                'logo_path' => 'images/custom-logo.svg',
-            ]))
-            ->assertRedirect(route('admin.settings.edit'));
-
-        $this->assertSame('images/custom-logo.svg', Setting::getValue('logo_path'));
 
         $file = UploadedFile::fake()->image('district-logo.png', 120, 40);
 
