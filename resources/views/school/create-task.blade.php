@@ -26,10 +26,17 @@
         <label for="description">Description</label>
         <textarea id="description" name="description" rows="3" @disabled(! $canCreateSchoolTask)>{{ old('description') }}</textarea>
 
+        @include('admin.partials.managed-school-toggle', [
+            'indexRoute' => 'school.tasks.create',
+            'managedOnly' => $managedOnly ?? false,
+            'canFilterManagedSchools' => $canFilterManagedSchools ?? false,
+            'clientFilter' => true,
+        ])
+
         <label for="created_at_school_id">School</label>
         <select id="created_at_school_id" name="created_at_school_id" required @disabled(! $canCreateSchoolTask)>
             @foreach ($schools as $school)
-                <option value="{{ $school->id }}" @selected((int) old('created_at_school_id') === (int) $school->id)>
+                <option value="{{ $school->id }}" data-school-managed="{{ in_array((int) $school->id, $managedSchoolIds ?? [], true) ? '1' : '0' }}" @selected((int) old('created_at_school_id') === (int) $school->id)>
                     {{ $school->name }}
                 </option>
             @endforeach

@@ -8,6 +8,7 @@ use App\Models\School;
 use App\Models\TaskDefinition;
 use App\Services\Branding;
 use App\Services\Tasks\TaskDefinitionService;
+use App\Support\ManagedSchoolFilter;
 use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,8 +33,10 @@ class TaskDefinitionController extends Controller
         ]);
     }
 
-    public function create(Branding $branding): View
+    public function create(Request $request, Branding $branding): View
     {
+        $managedOnly = ManagedSchoolFilter::fromRequest($request, $request->user());
+
         return view('admin.tasks.form', [
             'branding' => $branding,
             'definition' => new TaskDefinition([
@@ -45,9 +48,15 @@ class TaskDefinitionController extends Controller
                 'is_active' => true,
             ]),
             'roles' => Role::query()->where('is_active', true)->orderBy('name')->get(),
-            'schools' => School::query()->active()->orderBy('sort_order')->orderBy('name')->get(),
+            'schools' => School::query()
+                ->active()
+                ->orderedByName()
+                ->get(),
             'selectedSchoolIds' => [],
             'mode' => 'create',
+            'managedOnly' => $managedOnly,
+            'canFilterManagedSchools' => $request->user()?->managesSchools() ?? false,
+            'managedSchoolIds' => $request->user()?->managedSchools()->pluck('id')->map(fn ($id) => (int) $id)->all() ?? [],
         ]);
     }
 
@@ -75,17 +84,22 @@ class TaskDefinitionController extends Controller
             ->with('status', 'District task created and instances materialized.');
     }
 
-    public function edit(Branding $branding, TaskDefinition $task): View
+    public function edit(Request $request, Branding $branding, TaskDefinition $task): View
     {
         $task->load('schools');
+        $managedOnly = ManagedSchoolFilter::fromRequest($request, $request->user());
+        $selectedSchoolIds = $task->schools->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         return view('admin.tasks.form', [
             'branding' => $branding,
             'definition' => $task,
             'roles' => Role::query()->orderBy('name')->get(),
-            'schools' => School::query()->orderBy('sort_order')->orderBy('name')->get(),
-            'selectedSchoolIds' => $task->schools->pluck('id')->map(fn ($id) => (int) $id)->all(),
+            'schools' => School::query()->orderedByName()->get(),
+            'selectedSchoolIds' => $selectedSchoolIds,
             'mode' => 'edit',
+            'managedOnly' => $managedOnly,
+            'canFilterManagedSchools' => $request->user()?->managesSchools() ?? false,
+            'managedSchoolIds' => $request->user()?->managedSchools()->pluck('id')->map(fn ($id) => (int) $id)->all() ?? [],
         ]);
     }
 

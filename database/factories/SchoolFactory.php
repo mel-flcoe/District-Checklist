@@ -18,6 +18,7 @@ class SchoolFactory extends Factory
             'name' => fake()->unique()->company().' School',
             'code' => strtoupper(fake()->unique()->bothify('??##')),
             'is_active' => true,
+            'manager_user_id' => null,
             'sort_order' => fake()->numberBetween(1, 100),
         ];
     }

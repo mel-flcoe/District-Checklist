@@ -19,6 +19,18 @@
         'showInactive' => $showInactive,
         'indexRoute' => 'admin.schools.index',
         'itemLabel' => 'inactive schools',
+        'toggleParams' => array_filter([
+            'managed_only' => ($canFilterManagedSchools && $managedOnly) ? 1 : (($canFilterManagedSchools ?? false) ? 0 : null),
+        ], fn ($value) => $value !== null),
+    ])
+
+    @include('admin.partials.managed-school-toggle', [
+        'indexRoute' => 'admin.schools.index',
+        'managedOnly' => $managedOnly,
+        'canFilterManagedSchools' => $canFilterManagedSchools,
+        'toggleParams' => array_filter([
+            'show_inactive' => $showInactive ? 1 : 0,
+        ]),
     ])
 
     <table class="dc-table" style="margin-top:1.25rem;">
@@ -26,8 +38,7 @@
             <tr>
                 <th>Name</th>
                 <th>Code</th>
-                <th>Sort</th>
-                <th>Active</th>
+                <th>Manager</th>
                 <th></th>
             </tr>
         </thead>
@@ -35,11 +46,10 @@
             @forelse ($schools as $school)
                 <tr>
                     <td>
-                        <a class="dc-link" href="{{ route('admin.schools.show', $school) }}"><strong>{{ $school->name }}</strong></a>
+                        <a class="dc-school-name" href="{{ route('admin.schools.show', $school) }}">{{ $school->name }}</a>
                     </td>
                     <td>{{ $school->code ?: '—' }}</td>
-                    <td>{{ $school->sort_order ?? '—' }}</td>
-                    <td>{{ $school->is_active ? 'Yes' : 'No' }}</td>
+                    <td>{{ $school->manager?->display_name ?: '—' }}</td>
                     <td style="white-space:nowrap;">
                         <a class="dc-link" href="{{ route('admin.schools.show', $school) }}">View</a>
                         @if ($canEditAdmin)
@@ -60,7 +70,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5" class="muted">No schools to show.</td>
+                    <td colspan="4" class="muted">No schools to show.</td>
                 </tr>
             @endforelse
         </tbody>

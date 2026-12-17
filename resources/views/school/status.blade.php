@@ -9,6 +9,15 @@
         School creators cannot edit or delete district-origin items.
     </p>
 
+    @include('admin.partials.managed-school-toggle', [
+        'indexRoute' => 'school.status',
+        'managedOnly' => $managedOnly ?? false,
+        'canFilterManagedSchools' => $canFilterManagedSchools ?? false,
+        'toggleParams' => array_filter([
+            'school_id' => $selectedSchoolId,
+        ]),
+    ])
+
     @if ($schools->count() > 1)
         <form method="get" action="{{ route('school.status') }}" style="margin:1rem 0 1.25rem;">
             <label for="school_id" style="font-weight:600;margin-right:0.5rem;">School</label>

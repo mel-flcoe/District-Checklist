@@ -72,6 +72,14 @@
             <option value="individual" @selected(old('completion_mode', $definition->completion_mode) === 'individual')>Individual</option>
         </select>
 
+        @include('admin.partials.managed-school-toggle', [
+            'indexRoute' => $mode === 'create' ? 'admin.tasks.create' : 'admin.tasks.edit',
+            'managedOnly' => $managedOnly ?? false,
+            'canFilterManagedSchools' => $canFilterManagedSchools ?? false,
+            'toggleParams' => $mode === 'edit' ? ['task' => $definition] : [],
+            'clientFilter' => true,
+        ])
+
         @php($targetMode = old('school_target_mode', $definition->school_target_mode))
         <label for="school_target_mode">School targeting</label>
         <select id="school_target_mode" name="school_target_mode" required @disabled(! $canEditAdmin)>
@@ -88,7 +96,7 @@
             <legend style="font-weight:600;margin-bottom:0.25rem;text-align:left;">Schools</legend>
             <div class="school-checks">
                 @foreach ($schools as $school)
-                    <div class="check-row">
+                    <div class="check-row" data-school-managed="{{ in_array((int) $school->id, $managedSchoolIds ?? [], true) ? '1' : '0' }}">
                         <input
                             id="school_{{ $school->id }}"
                             name="school_ids[]"

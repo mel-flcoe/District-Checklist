@@ -79,7 +79,7 @@ class EntraOidcController extends Controller
             ]);
         }
 
-        $user->syncTitleFromEntra($entra->directoryTitleFromLogin($tokens));
+        $user->syncDirectoryProfileFromEntra($entra->directoryProfileFromLogin($tokens));
 
         Auth::login($user, remember: false);
         $request->session()->regenerate();

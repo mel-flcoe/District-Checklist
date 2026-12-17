@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Services\Branding;
 use App\Support\AdminReturnTo;
+use App\Support\ManagedSchoolFilter;
 use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,15 +35,23 @@ class UserRoleAssignmentController extends Controller
         ]);
     }
 
-    public function create(Branding $branding): View
+    public function create(Request $request, Branding $branding): View
     {
+        $managedOnly = ManagedSchoolFilter::fromRequest($request, $request->user());
+
         return view('admin.assignments.form', [
             'branding' => $branding,
             'assignment' => new UserRoleAssignment(['is_active' => true]),
             'users' => User::query()->orderBy('last_name')->orderBy('first_name')->get(),
             'roles' => Role::query()->where('is_active', true)->orderBy('name')->get(),
-            'schools' => School::query()->active()->orderBy('sort_order')->orderBy('name')->get(),
+            'schools' => School::query()
+                ->active()
+                ->orderedByName()
+                ->get(),
             'mode' => 'create',
+            'managedOnly' => $managedOnly,
+            'canFilterManagedSchools' => $request->user()?->managesSchools() ?? false,
+            'managedSchoolIds' => $request->user()?->managedSchools()->pluck('id')->map(fn ($id) => (int) $id)->all() ?? [],
         ]);
     }
 
@@ -59,15 +68,20 @@ class UserRoleAssignmentController extends Controller
         );
     }
 
-    public function edit(Branding $branding, UserRoleAssignment $assignment): View
+    public function edit(Request $request, Branding $branding, UserRoleAssignment $assignment): View
     {
+        $managedOnly = ManagedSchoolFilter::fromRequest($request, $request->user());
+
         return view('admin.assignments.form', [
             'branding' => $branding,
             'assignment' => $assignment,
             'users' => User::query()->orderBy('last_name')->orderBy('first_name')->get(),
             'roles' => Role::query()->orderBy('name')->get(),
-            'schools' => School::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'schools' => School::query()->orderedByName()->get(),
             'mode' => 'edit',
+            'managedOnly' => $managedOnly,
+            'canFilterManagedSchools' => $request->user()?->managesSchools() ?? false,
+            'managedSchoolIds' => $request->user()?->managedSchools()->pluck('id')->map(fn ($id) => (int) $id)->all() ?? [],
         ]);
     }
 

@@ -8,6 +8,7 @@ use App\Models\TaskInstance;
 use App\Services\Branding;
 use App\Services\Tasks\TaskQueryService;
 use App\Services\Tasks\UserAuthorization;
+use App\Support\ManagedSchoolFilter;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -36,21 +37,35 @@ class SchoolStatusController extends Controller
             throw new HttpException(403, 'You cannot view status for that school.');
         }
 
+        $managedOnly = ManagedSchoolFilter::fromRequest($request, $user);
+
         $allowedSchoolIds = $user->seesAllSchools()
-            ? School::query()->active()->orderBy('sort_order')->orderBy('name')->pluck('id')->all()
+            ? School::query()
+                ->active()
+                ->whenManagedOnly($managedOnly, $user)
+                ->orderedByName()
+                ->pluck('id')
+                ->all()
             : $caps['school_ids_view'];
 
         $schools = School::query()
             ->whereIn('id', $allowedSchoolIds)
-            ->orderBy('sort_order')
-            ->orderBy('name')
+            ->orderedByName()
             ->get();
+
+        if ($managedOnly && $schoolId !== null && ! in_array($schoolId, $allowedSchoolIds, true)) {
+            $schoolId = null;
+        }
 
         if ($schoolId === null && $schools->count() === 1) {
             $schoolId = (int) $schools->first()->id;
         }
 
         $rows = $tasks->schoolStatusTasks($user, $schoolId)
+            ->when(
+                $managedOnly && $schoolId === null,
+                fn ($instances) => $instances->whereIn('school_id', $allowedSchoolIds),
+            )
             ->map(fn (TaskInstance $instance) => $tasks->serializeForUser($instance, $user));
 
         return view('school.status', [
@@ -59,6 +74,8 @@ class SchoolStatusController extends Controller
             'schools' => $schools,
             'selectedSchoolId' => $schoolId,
             'capabilities' => $caps,
+            'managedOnly' => $managedOnly,
+            'canFilterManagedSchools' => $user->seesAllSchools() && $user->managesSchools(),
         ]);
     }
 }

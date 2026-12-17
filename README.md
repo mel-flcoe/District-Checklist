@@ -93,7 +93,7 @@ Local/dev: keep `MAIL_MAILER=log` or `array` (tests).
 3. Set `AZURE_AD_*` in `.env`.
 4. Create the person in `dc_user` (seed includes `district.admin@example.com` as District Admin).
 5. Visit `/login` → Entra authorize → callback exchanges the code → **email claim** → `User::findActiveByEmail`.
-6. After a successful match, the app reads directory title from the Entra ID **`jobTitle`** claim (Token configuration optional ID-token claim). Silent SSO often omits that optional claim, so login also requests Graph **`User.Read`** and reads `GET /me` **`jobTitle`**. When the returned title differs from `dc_user.title`, the user record is updated. If Entra sends no title, the stored value is left unchanged.
+6. After a successful match, the app reads first name, last name, display name, and title from Entra. ID-token claims are used when present (`given_name` / `family_name` / `name` / `jobTitle`). Silent SSO often omits optional claims, so login also requests Graph **`User.Read`** and reads `GET /me` **`givenName`**, **`surname`**, **`displayName`**, and **`jobTitle`**. When a returned value differs from the stored `dc_user` field, that field is updated. If Entra omits a field, the stored value is left unchanged. Matching is still by email; no Entra object ID is stored.
 
 Missing or disabled users see "contact district admin." No Entra OID is written to the database. Grant the app registration delegated Microsoft Graph **`User.Read`** and consent it. Optionally add the ID-token optional claim `jobTitle`.
 
@@ -152,7 +152,7 @@ Protected by `auth` + `district.admin` middleware. District Admin (`dc_user.is_d
 | Route | Purpose |
 | --- | --- |
 | `GET /admin` | School tiles (due ≤7 days + past due; **red** if any past due, else **green**) and schools × tasks status grid |
-| `GET /admin/schools/{school}` | School page opened from the school name: users associated with that school and their roles |
+| `GET /admin/schools/{school}` | School page opened from the school name: users associated with that school and their roles. A school may have no manager. If a manager is set, that user must be District Admin or District View. |
 | `GET /admin/schools/{school}/print` | Printable uncompleted pending / due-soon / past-due report |
 | `GET /admin/users/{user}` | User detail page: identity, District Admin / District View / Disabled, and assigned roles |
 | `/admin/schools`, `/admin/tasks`, `/admin/users`, `/admin/roles`, `/admin/assignments` | CRUD (soft deactivate/disable where applicable) |

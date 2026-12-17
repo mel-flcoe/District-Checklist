@@ -11,6 +11,12 @@
         Tiles turn <strong>red</strong> when any task is past due; otherwise <strong>green</strong>.
     </p>
 
+    @include('admin.partials.managed-school-toggle', [
+        'indexRoute' => 'admin.dashboard',
+        'managedOnly' => $managedOnly,
+        'canFilterManagedSchools' => $canFilterManagedSchools,
+    ])
+
     <div class="tile-grid">
         @forelse ($tiles as $tile)
             <a
