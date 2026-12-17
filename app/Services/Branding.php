@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Services\DigestSettings;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -112,6 +113,11 @@ class Branding
     }
 
     public function organizationName(): string
+    {
+        return app(DigestSettings::class)->organizationName();
+    }
+
+    public function configOrganizationName(): string
     {
         return (string) config('branding.organization_name');
     }

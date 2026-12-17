@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\DigestSettings;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -10,7 +11,7 @@ Artisan::command('inspire', function () {
 
 /*
 | Cron entrypoint: `* * * * * php artisan schedule:run`
-| Times are America/New_York (materialize early; digests after).
+| Digest send time comes from Admin → Settings (dc_setting).
 */
 Schedule::command('dc:materialize-tasks')
     ->dailyAt('05:15')
@@ -18,6 +19,6 @@ Schedule::command('dc:materialize-tasks')
     ->withoutOverlapping();
 
 Schedule::command('dc:send-reminder-digests')
-    ->dailyAt('07:00')
-    ->timezone('America/New_York')
+    ->everyMinute()
+    ->when(fn () => app(DigestSettings::class)->shouldSendNow())
     ->withoutOverlapping();

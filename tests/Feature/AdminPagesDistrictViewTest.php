@@ -282,9 +282,9 @@ class AdminPagesDistrictViewTest extends TestCase
             ->assertDontSee('Import CSV')
             ->assertDontSee('Assign role');
         $this->actingAs($viewer)
-            ->get(route('admin.branding.edit'))
+            ->get(route('admin.settings.edit'))
             ->assertOk()
-            ->assertDontSee('Save branding');
+            ->assertDontSee('Save settings');
         $this->actingAs($viewer)
             ->get(route('admin.import.index'))
             ->assertOk()
@@ -312,7 +312,12 @@ class AdminPagesDistrictViewTest extends TestCase
         $this->assertTrue($assignment->fresh()->is_active);
 
         $this->actingAs($viewer)
-            ->put(route('admin.branding.update'), ['logo_path' => 'images/hacked.svg'])
+            ->put(route('admin.settings.update'), [
+                'organization_name' => 'Hacked',
+                'digest_send_time' => '07:00',
+                'digest_timezone' => 'America/New_York',
+                'logo_path' => 'images/hacked.svg',
+            ])
             ->assertForbidden();
     }
 

@@ -14,11 +14,13 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\SettingsFormDefaults;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
 {
     use RefreshDatabase;
+    use SettingsFormDefaults;
 
     public function test_non_admin_is_forbidden_from_admin_routes(): void
     {
@@ -37,7 +39,7 @@ class AdminDashboardTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($user)
-            ->get(route('admin.branding.edit'))
+            ->get(route('admin.settings.edit'))
             ->assertForbidden();
     }
 
@@ -258,20 +260,20 @@ class AdminDashboardTest extends TestCase
         $admin = User::factory()->districtAdmin()->create();
 
         $this->actingAs($admin)
-            ->put(route('admin.branding.update'), [
+            ->put(route('admin.settings.update'), $this->settingsFormPayload([
                 'logo_path' => 'images/custom-logo.svg',
-            ])
-            ->assertRedirect(route('admin.branding.edit'));
+            ]))
+            ->assertRedirect(route('admin.settings.edit'));
 
         $this->assertSame('images/custom-logo.svg', Setting::getValue('logo_path'));
 
         $file = UploadedFile::fake()->image('district-logo.png', 120, 40);
 
         $this->actingAs($admin)
-            ->put(route('admin.branding.update'), [
+            ->put(route('admin.settings.update'), $this->settingsFormPayload([
                 'logo_upload' => $file,
-            ])
-            ->assertRedirect(route('admin.branding.edit'));
+            ]))
+            ->assertRedirect(route('admin.settings.edit'));
 
         $stored = Setting::getValue('logo_path');
         $this->assertNotNull($stored);

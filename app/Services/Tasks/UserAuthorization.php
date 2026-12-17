@@ -98,6 +98,19 @@ class UserAuthorization
             ->get();
     }
 
+    public function canViewInstance(User $user, TaskInstance $instance): bool
+    {
+        if ($user->is_disabled) {
+            return false;
+        }
+
+        if ($user->seesAllSchools()) {
+            return true;
+        }
+
+        return $this->hasMatchingTargetAssignment($user, $instance, requireCompleteOwn: false);
+    }
+
     public function canCompleteInstance(User $user, TaskInstance $instance): bool
     {
         if ($user->is_disabled) {

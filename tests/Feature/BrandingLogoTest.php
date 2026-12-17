@@ -9,11 +9,15 @@ use App\Services\Branding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Role;
+use App\Models\TaskInstance;
+use Tests\Support\SettingsFormDefaults;
 use Tests\TestCase;
 
 class BrandingLogoTest extends TestCase
 {
     use RefreshDatabase;
+    use SettingsFormDefaults;
 
     public function test_uploaded_logo_is_served_without_public_storage_symlink(): void
     {
@@ -22,10 +26,10 @@ class BrandingLogoTest extends TestCase
         $file = UploadedFile::fake()->image('district-logo.png', 120, 40);
 
         $this->actingAs($admin)
-            ->put(route('admin.branding.update'), [
+            ->put(route('admin.settings.update'), $this->settingsFormPayload([
                 'logo_upload' => $file,
-            ])
-            ->assertRedirect(route('admin.branding.edit'));
+            ]))
+            ->assertRedirect(route('admin.settings.edit'));
 
         $stored = Setting::getValue('logo_path');
         $this->assertNotNull($stored);
@@ -46,7 +50,7 @@ class BrandingLogoTest extends TestCase
             ->assertSee($logoUrl, false);
 
         $this->actingAs($admin)
-            ->get(route('admin.branding.edit'))
+            ->get(route('admin.settings.edit'))
             ->assertOk()
             ->assertSee($logoUrl, false);
     }
@@ -58,7 +62,15 @@ class BrandingLogoTest extends TestCase
         Setting::setValue('logo_path', 'storage/branding/digest-logo.png');
 
         $user = User::factory()->create(['display_name' => 'Pat Principal']);
-        $html = (new ReminderDigestMail($user, [], '2026-03-10'))->render();
+        $role = Role::factory()->create(['name' => 'Principal']);
+        $task = new TaskInstance([
+            'title_snapshot' => 'Sample',
+            'due_date' => now()->addDay(),
+        ]);
+        $task->id = 42;
+        $task->setRelation('targetRole', $role);
+
+        $html = (new ReminderDigestMail($user, 'North High', [$task], '2026-03-10', false))->render();
 
         $this->assertStringContainsString(app(Branding::class)->logoUrl(), $html);
         $this->assertStringContainsString('/storage/branding/digest-logo.png', $html);

@@ -2,98 +2,107 @@
 
 namespace App\Services\Notifications;
 
-use App\Models\NotificationLog;
+use App\Models\DigestSendLog;
 use App\Models\TaskInstance;
 use App\Models\User;
+use App\Services\DigestSettings;
 use App\Services\Tasks\TaskQueryService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Builds one daily digest payload per person from incomplete assigned tasks.
- * Skips lines already recorded in dc_notification_log for the digest date.
+ * Builds one HTML digest payload per active user per school (plus an org bucket) per day.
  */
 class DigestAssembler
 {
     public function __construct(
         private TaskQueryService $tasks,
+        private DigestEligibility $eligibility,
+        private DigestSettings $digestSettings,
     ) {}
 
     /**
-     * @return array{
+     * @return list<array{
      *     user: User,
      *     digest_date: string,
-     *     lines: list<array{task: TaskInstance, bucket: string}>
-     * }|null
+     *     school_id: int,
+     *     school_name: string,
+     *     tasks: list<TaskInstance>,
+     *     has_past_due: bool
+     * }>
      */
-    public function assembleForUser(User $user, ?CarbonInterface $today = null): ?array
+    public function assembleDigestsForUser(User $user, ?CarbonInterface $today = null): array
     {
         if ($user->is_disabled) {
-            return null;
+            return [];
         }
 
-        $today = ($today ?? now('America/New_York'))->copy()->startOfDay();
+        $today = ($today ?? now($this->digestSettings->timezone()))->copy()->startOfDay();
         $digestDate = $today->toDateString();
 
         $openTasks = $this->tasks->myCompletableTasks($user);
         if ($openTasks->isEmpty()) {
-            return null;
+            return [];
         }
 
-        $alreadySent = NotificationLog::query()
+        $eligible = $openTasks->filter(
+            fn (TaskInstance $task) => $task->due_date
+                && $this->eligibility->isEligible($task->due_date, $today),
+        );
+
+        if ($eligible->isEmpty()) {
+            return [];
+        }
+
+        $alreadySent = DigestSendLog::query()
             ->where('user_id', $user->id)
             ->whereDate('digest_date', $digestDate)
-            ->get()
-            ->mapWithKeys(fn (NotificationLog $log) => [
-                $log->task_instance_id.':'.$log->reminder_bucket => true,
-            ]);
+            ->pluck('school_id')
+            ->flip();
 
-        $lines = [];
+        /** @var Collection<int|string, Collection<int, TaskInstance>> $grouped */
+        $grouped = $eligible->groupBy(
+            fn (TaskInstance $task) => DigestSendLog::schoolScopeKey($task->school_id),
+        );
 
-        foreach ($openTasks as $task) {
-            $bucket = ReminderBucket::forDueDate($task->due_date, $today);
-            if ($bucket === null) {
+        $digests = [];
+
+        foreach ($grouped as $schoolScopeId => $tasks) {
+            $schoolScopeId = (int) $schoolScopeId;
+            if ($alreadySent->has($schoolScopeId)) {
                 continue;
             }
 
-            $key = $task->id.':'.$bucket;
-            if ($alreadySent->has($key)) {
-                continue;
-            }
+            $schoolName = $this->schoolDisplayName($tasks->first(), $schoolScopeId);
 
-            $lines[] = [
-                'task' => $task,
-                'bucket' => $bucket,
+            $sorted = $tasks->sort(function (TaskInstance $a, TaskInstance $b): int {
+                $dueCmp = $a->due_date->toDateString() <=> $b->due_date->toDateString();
+                if ($dueCmp !== 0) {
+                    return $dueCmp;
+                }
+
+                return $a->id <=> $b->id;
+            })->values()->all();
+
+            $hasPastDue = collect($sorted)->contains(
+                fn (TaskInstance $task) => $task->due_date->lt($today),
+            );
+
+            $digests[] = [
+                'user' => $user,
+                'digest_date' => $digestDate,
+                'school_id' => $schoolScopeId,
+                'school_name' => $schoolName,
+                'tasks' => $sorted,
+                'has_past_due' => $hasPastDue,
             ];
         }
 
-        if ($lines === []) {
-            return null;
-        }
-
-        usort($lines, function (array $a, array $b): int {
-            $bucketCmp = ReminderBucket::sortKey($a['bucket']) <=> ReminderBucket::sortKey($b['bucket']);
-            if ($bucketCmp !== 0) {
-                return $bucketCmp;
-            }
-
-            $dueCmp = $a['task']->due_date->toDateString() <=> $b['task']->due_date->toDateString();
-            if ($dueCmp !== 0) {
-                return $dueCmp;
-            }
-
-            return $a['task']->id <=> $b['task']->id;
-        });
-
-        return [
-            'user' => $user,
-            'digest_date' => $digestDate,
-            'lines' => $lines,
-        ];
+        return $digests;
     }
 
     /**
-     * @return Collection<int, array{user: User, digest_date: string, lines: list<array{task: TaskInstance, bucket: string}>}>
+     * @return Collection<int, array{user: User, digest_date: string, school_id: int, school_name: string, tasks: list<TaskInstance>, has_past_due: bool}>
      */
     public function assembleAll(?CarbonInterface $today = null): Collection
     {
@@ -101,18 +110,16 @@ class DigestAssembler
             ->active()
             ->orderBy('id')
             ->get()
-            ->map(fn (User $user) => $this->assembleForUser($user, $today))
-            ->filter()
+            ->flatMap(fn (User $user) => $this->assembleDigestsForUser($user, $today))
             ->values();
     }
 
-    /**
-     * Pure bucket helper for tests — which bucket a due date maps to on a given day.
-     */
-    public function bucketForDueDate(CarbonInterface $dueDate, ?CarbonInterface $today = null): ?string
+    private function schoolDisplayName(TaskInstance $sample, int $schoolScopeId): string
     {
-        $today = ($today ?? now('America/New_York'))->copy()->startOfDay();
+        if ($schoolScopeId === DigestSendLog::ORGANIZATION_SCHOOL_ID) {
+            return $this->digestSettings->organizationName();
+        }
 
-        return ReminderBucket::forDueDate($dueDate, $today);
+        return $sample->school?->name ?? 'School';
     }
 }
