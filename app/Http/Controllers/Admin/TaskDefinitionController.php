@@ -45,7 +45,7 @@ class TaskDefinitionController extends Controller
                 'completion_mode' => 'school',
                 'school_target_mode' => 'all_schools',
                 'recurrence' => 'none',
-                'horizon_months' => 3,
+                'horizon_months' => 12,
                 'is_active' => true,
             ]),
             'roles' => Role::query()->where('is_active', true)->orderBy('name')->get(),
@@ -80,7 +80,7 @@ class TaskDefinitionController extends Controller
             'anchor_due_date' => $validated['anchor_due_date'],
             'recurrence' => $validated['recurrence'],
             'recurrence_end_date' => $validated['recurrence_end_date'] ?? null,
-            'horizon_months' => (int) ($validated['horizon_months'] ?? 3),
+            'horizon_months' => (int) ($validated['horizon_months'] ?? 12),
             'is_active' => $request->boolean('is_active'),
         ], $request->user());
 
@@ -129,7 +129,7 @@ class TaskDefinitionController extends Controller
             'anchor_due_date' => $validated['anchor_due_date'],
             'recurrence' => $validated['recurrence'],
             'recurrence_end_date' => $validated['recurrence_end_date'] ?? null,
-            'horizon_months' => (int) ($validated['horizon_months'] ?? 3),
+            'horizon_months' => (int) ($validated['horizon_months'] ?? 12),
             'is_active' => $request->boolean('is_active'),
         ], $request->user());
 
@@ -176,6 +176,12 @@ class TaskDefinitionController extends Controller
             $rules['anchor_due_date'][] = 'after:today';
         }
 
-        return $request->validate($rules);
+        $validated = $request->validate($rules);
+
+        if (($validated['recurrence'] ?? '') === 'none') {
+            $validated['recurrence_end_date'] = null;
+        }
+
+        return $validated;
     }
 }

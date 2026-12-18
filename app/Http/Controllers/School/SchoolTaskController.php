@@ -85,6 +85,10 @@ class SchoolTaskController extends Controller
             'horizon_months' => ['nullable', 'integer', 'min:1', 'max:60'],
         ]);
 
+        if (($validated['recurrence'] ?? '') === 'none') {
+            $validated['recurrence_end_date'] = null;
+        }
+
         $definitions->create([
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
@@ -101,7 +105,7 @@ class SchoolTaskController extends Controller
             'anchor_due_date' => $validated['anchor_due_date'],
             'recurrence' => $validated['recurrence'],
             'recurrence_end_date' => $validated['recurrence_end_date'] ?? null,
-            'horizon_months' => (int) ($validated['horizon_months'] ?? 3),
+            'horizon_months' => (int) ($validated['horizon_months'] ?? 12),
         ], $request->user());
 
         return redirect()

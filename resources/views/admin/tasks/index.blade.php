@@ -9,7 +9,7 @@
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">Task definitions</h1>
         <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
             @if ($canEditAdmin)
-                <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Import CSV</a>
+                <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Import/Export</a>
                 <a class="dc-btn" href="{{ route('admin.tasks.create') }}">Add district task</a>
             @endif
         </div>

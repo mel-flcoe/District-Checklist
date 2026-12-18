@@ -13,6 +13,7 @@ trait SettingsFormDefaults
         return array_merge([
             'organization_name' => 'District Checklist',
             'digest_send_time' => '07:00',
+            'materialize_time' => '05:15',
             'digest_timezone' => 'America/New_York',
         ], $overrides);
     }

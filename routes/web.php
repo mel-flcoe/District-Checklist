@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\CsvImportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolReportController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TaskDefinitionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserRoleAssignmentController;
@@ -70,8 +70,11 @@ Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->
 
     Route::get('/branding', fn () => redirect()->route('admin.settings.edit'))->name('branding.edit');
     Route::put('/branding', [SettingsController::class, 'update'])->name('branding.update');
+});
 
+Route::middleware(['auth', 'district.admin.only'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/import', [CsvImportController::class, 'index'])->name('import.index');
     Route::post('/import', [CsvImportController::class, 'store'])->name('import.store');
     Route::get('/import/template/{kind}', [CsvImportController::class, 'template'])->name('import.template');
+    Route::get('/import/export', [CsvImportController::class, 'export'])->name('import.export');
 });

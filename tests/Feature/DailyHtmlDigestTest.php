@@ -3,10 +3,8 @@
 namespace Tests\Feature;
 
 use App\Mail\ReminderDigestMail;
-use App\Models\DigestSendLog;
 use App\Models\Role;
 use App\Models\School;
-use App\Models\Setting;
 use App\Models\TaskDefinition;
 use App\Models\TaskInstance;
 use App\Models\User;
@@ -19,6 +17,7 @@ use App\Support\DateDisplay;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class DailyHtmlDigestTest extends TestCase
@@ -217,7 +216,7 @@ class DailyHtmlDigestTest extends TestCase
     public function test_digest_html_includes_https_task_links_warning_icon_and_formatted_dates(): void
     {
         config(['app.url' => 'http://example.test']);
-        \Illuminate\Support\Facades\URL::forceRootUrl('http://example.test');
+        URL::forceRootUrl('http://example.test');
 
         $past = $this->openInstance('Late task', '2026-03-09', $this->school);
         $past->load('targetRole');
@@ -282,6 +281,7 @@ class DailyHtmlDigestTest extends TestCase
                 'organization_name' => 'Lake County Schools',
                 'digest_intro_html' => '<p>Custom intro</p>',
                 'digest_send_time' => '08:30',
+                'materialize_time' => '05:15',
                 'digest_timezone' => 'America/Chicago',
             ])
             ->assertRedirect(route('admin.settings.edit'));
@@ -303,6 +303,7 @@ class DailyHtmlDigestTest extends TestCase
             ->put(route('admin.settings.update'), [
                 'organization_name' => 'Hacked',
                 'digest_send_time' => '09:00',
+                'materialize_time' => '05:15',
                 'digest_timezone' => 'UTC',
             ])
             ->assertForbidden();

@@ -6,6 +6,8 @@
     <a href="{{ route('admin.roles.index') }}" @class(['active' => request()->routeIs('admin.roles.*')])>Roles</a>
     <a href="{{ route('admin.assignments.index') }}" @class(['active' => request()->routeIs('admin.assignments.*')])>Assignments</a>
     <a href="{{ route('admin.settings.edit') }}" @class(['active' => request()->routeIs('admin.settings.*')])>Settings</a>
-    <a href="{{ route('admin.import.index') }}" @class(['active' => request()->routeIs('admin.import.*')])>Import</a>
+    @if ($canEditAdmin ?? false)
+        <a href="{{ route('admin.import.index') }}" @class(['active' => request()->routeIs('admin.import.*')])>Import/Export</a>
+    @endif
 </nav>
 @include('admin.partials.readonly-banner')

@@ -7,7 +7,7 @@
 
     <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">Settings</h1>
     <p class="muted" style="max-width:40rem;line-height:1.5;">
-        Organization branding, daily digest email intro, and send schedule.
+        Organization branding, daily digest email intro, materialize schedule, and send schedule.
         Uploaded logos are saved as <code>storage/branding/…</code>.
     </p>
 
@@ -52,14 +52,21 @@
                 <input id="digest_send_time" name="digest_send_time" type="time" value="{{ old('digest_send_time', $sendTime) }}" required @disabled(! $canEditAdmin)>
             </div>
             <div>
-                <label for="digest_timezone">Time zone</label>
-                <select id="digest_timezone" name="digest_timezone" required @disabled(! $canEditAdmin)>
-                    @foreach ($timezones as $tz)
-                        <option value="{{ $tz }}" @selected(old('digest_timezone', $timezone) === $tz)>{{ $tz }}</option>
-                    @endforeach
-                </select>
+                <label for="materialize_time">Materialize tasks time</label>
+                <input id="materialize_time" name="materialize_time" type="time" value="{{ old('materialize_time', $materializeTime) }}" required @disabled(! $canEditAdmin)>
             </div>
         </div>
+        <p class="muted" style="margin-top:0.35rem;max-width:40rem;">
+            Materialize runs <code>dc:materialize-tasks</code> once per day at this time in the time zone below (default 05:15 America/New_York).
+        </p>
+
+        <label for="digest_timezone">Time zone</label>
+        <select id="digest_timezone" name="digest_timezone" required @disabled(! $canEditAdmin) style="max-width:28rem;">
+            @foreach ($timezones as $tz)
+                <option value="{{ $tz }}" @selected(old('digest_timezone', $timezone) === $tz)>{{ $tz }}</option>
+            @endforeach
+        </select>
+        <p class="muted" style="margin-top:0.35rem;">Shared by digest send and materialize.</p>
 
         <label for="logo_upload">Upload logo image</label>
         <input id="logo_upload" name="logo_upload" type="file" accept="image/*" @disabled(! $canEditAdmin)>

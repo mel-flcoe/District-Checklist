@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\ReminderDigestMail;
 use App\Models\Role;
 use App\Models\School;
+use App\Models\Setting;
 use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Branding;
@@ -30,6 +31,7 @@ class SettingsController extends Controller
             'organizationName' => $digest->organizationName(),
             'introHtml' => $digest->introHtml(),
             'sendTime' => $digest->sendTime(),
+            'materializeTime' => $digest->materializeTime(),
             'timezone' => $digest->timezone(),
             'timezones' => \DateTimeZone::listIdentifiers(),
         ]);
@@ -41,6 +43,7 @@ class SettingsController extends Controller
             'organization_name' => ['required', 'string', 'max:200'],
             'digest_intro_html' => ['nullable', 'string', 'max:20000'],
             'digest_send_time' => ['required', 'date_format:H:i'],
+            'materialize_time' => ['required', 'date_format:H:i'],
             'digest_timezone' => ['required', 'timezone:all'],
             'logo_upload' => ['nullable', 'file', 'image', 'max:2048'],
             'favicon_upload' => [
@@ -54,15 +57,16 @@ class SettingsController extends Controller
         $digest->persistOrganizationName($validated['organization_name']);
         $digest->persistIntroHtml($validated['digest_intro_html'] ?? '');
         $digest->persistSchedule($validated['digest_send_time'], $validated['digest_timezone']);
+        $digest->persistMaterializeTime($validated['materialize_time']);
 
         if ($request->hasFile('logo_upload')) {
             $stored = $request->file('logo_upload')->store('branding', 'public');
-            \App\Models\Setting::setValue('logo_path', 'storage/'.$stored);
+            Setting::setValue('logo_path', 'storage/'.$stored);
         }
 
         if ($request->hasFile('favicon_upload')) {
             $stored = $request->file('favicon_upload')->store('branding', 'public');
-            \App\Models\Setting::setValue('favicon_path', 'storage/'.$stored);
+            Setting::setValue('favicon_path', 'storage/'.$stored);
         }
 
         return redirect()

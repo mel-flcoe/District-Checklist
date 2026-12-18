@@ -62,4 +62,23 @@ class CsvImportController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
+
+    public function export(Request $request, CsvImportService $imports): StreamedResponse
+    {
+        $validated = $request->validate([
+            'anchor_due_from' => ['required', 'date'],
+            'anchor_due_to' => ['required', 'date', 'after_or_equal:anchor_due_from'],
+        ]);
+
+        $from = $validated['anchor_due_from'];
+        $to = $validated['anchor_due_to'];
+        $csv = $imports->exportTasksByAnchorDueDate($from, $to);
+        $filename = "district-checklist-tasks-{$from}-to-{$to}.csv";
+
+        return response()->streamDownload(function () use ($csv): void {
+            echo $csv;
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
 }

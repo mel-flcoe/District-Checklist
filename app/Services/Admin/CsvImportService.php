@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\Role;
 use App\Models\School;
+use App\Models\TaskDefinition;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Services\Tasks\TaskDefinitionService;
@@ -93,8 +94,8 @@ class CsvImportService
                     'horizon_months',
                     'is_active',
                 ],
-                'example' => 'Fire drill,Principal,school,selected_schools,2026-04-15,none,<p>Prep exits</p>,Safety form,https://example.com/form,,,HH,,3,1',
-                'note' => 'Each row creates a district-origin task and materializes instances. Target role is matched by role name. School codes are semicolon-separated. Description may include HTML (sanitized on save). Weblink URLs must be https:// only; empty weblink cells leave that slot unused.',
+                'example' => 'Fire drill,Principal,school,selected_schools,2026-04-15,none,<p>Prep exits</p>,Safety form,https://example.com/form,,,HH,,12,1',
+                'note' => 'Each row creates a district-origin task and materializes instances. Target role is matched by role name. School codes are semicolon-separated. Description may include HTML (sanitized on save). Weblink URLs must be https:// only; empty weblink cells leave that slot unused. Omitting horizon_months defaults to 12.',
             ],
             self::KIND_ASSIGNMENTS => [
                 'label' => 'Role assignments',
@@ -129,6 +130,63 @@ class CsvImportService
 
         fputcsv($stream, $headers);
         fputcsv($stream, array_pad($example, count($headers), ''));
+        rewind($stream);
+        $csv = stream_get_contents($stream) ?: '';
+        fclose($stream);
+
+        return $csv;
+    }
+
+    /**
+     * Export district-origin task definitions whose anchor due date is in range (inclusive).
+     * Columns match the district tasks import template for round-trip.
+     */
+    public function exportTasksByAnchorDueDate(string $from, string $to): string
+    {
+        $headers = $this->headersFor(self::KIND_TASKS);
+        $definitions = TaskDefinition::query()
+            ->with(['targetRole', 'schools'])
+            ->where('origin', 'district')
+            ->whereDate('anchor_due_date', '>=', $from)
+            ->whereDate('anchor_due_date', '<=', $to)
+            ->orderBy('anchor_due_date')
+            ->orderBy('id')
+            ->get();
+
+        $stream = fopen('php://temp', 'r+');
+        if ($stream === false) {
+            throw new RuntimeException('Unable to build CSV export.');
+        }
+
+        fputcsv($stream, $headers);
+
+        foreach ($definitions as $definition) {
+            $schoolCodes = $definition->school_target_mode === 'selected_schools'
+                ? $definition->schools
+                    ->pluck('code')
+                    ->filter(fn ($code) => filled($code))
+                    ->implode(';')
+                : '';
+
+            fputcsv($stream, [
+                $definition->title,
+                $definition->targetRole?->name ?? '',
+                $definition->completion_mode,
+                $definition->school_target_mode,
+                optional($definition->anchor_due_date)->toDateString() ?? '',
+                $definition->recurrence,
+                $definition->description ?? '',
+                $definition->weblink1_name ?? '',
+                $definition->weblink1_url ?? '',
+                $definition->weblink2_name ?? '',
+                $definition->weblink2_url ?? '',
+                $schoolCodes,
+                optional($definition->recurrence_end_date)->toDateString() ?? '',
+                (string) $definition->horizon_months,
+                $definition->is_active ? '1' : '0',
+            ]);
+        }
+
         rewind($stream);
         $csv = stream_get_contents($stream) ?: '';
         fclose($stream);
@@ -572,8 +630,12 @@ class CsvImportService
      */
     private function importTask(array $values, array $headers, User $actor): string
     {
-        $horizon = ($values['horizon_months'] ?? '') !== '' ? $values['horizon_months'] : '3';
+        $horizon = ($values['horizon_months'] ?? '') !== '' ? $values['horizon_months'] : '12';
+        $recurrence = $values['recurrence'] ?? '';
         $recurrenceEnd = ($values['recurrence_end_date'] ?? '') !== '' ? $values['recurrence_end_date'] : null;
+        if ($recurrence === 'none') {
+            $recurrenceEnd = null;
+        }
 
         $weblink1Name = ($values['weblink1_name'] ?? '') !== '' ? $values['weblink1_name'] : null;
         $weblink1Url = ($values['weblink1_url'] ?? '') !== '' ? $values['weblink1_url'] : null;
