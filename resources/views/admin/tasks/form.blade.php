@@ -148,7 +148,7 @@
 
     @if ($mode === 'edit' && $canEditAdmin)
         <dialog id="dc-clear-instances-dialog" class="dc-dialog">
-            <form method="post" action="{{ route('admin.tasks.instances.clear', $definition) }}" id="dc-clear-instances-form">
+            <form class="dc-form" method="post" action="{{ route('admin.tasks.instances.clear', $definition) }}" id="dc-clear-instances-form">
                 @csrf
                 <h2 style="margin:0 0 0.5rem;font-size:1.25rem;">Clear task instances</h2>
                 <p class="muted" style="margin:0 0 1rem;">
