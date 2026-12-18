@@ -45,7 +45,7 @@ class SchoolUxTest extends TestCase
             'school_ids' => [$school->id],
             'anchor_due_date' => '2026-03-20',
             'recurrence' => 'none',
-        ], User::factory()->districtAdmin()->create());
+        ], User::factory()->districtManager()->create());
 
         $this->actingAs($user)
             ->get(route('school.my-tasks'))
@@ -76,7 +76,7 @@ class SchoolUxTest extends TestCase
             'is_active' => true,
         ]);
 
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         // Create with a future anchor, then backdate the instance due date for past-due UX.
         $definition = app(TaskDefinitionService::class)->create([

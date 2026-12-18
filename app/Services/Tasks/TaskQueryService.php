@@ -35,7 +35,7 @@ class TaskQueryService
         }
 
         $assignments = $this->auth->activeAssignments($user);
-        if ($assignments->isEmpty() && ! $user->is_district_admin) {
+        if ($assignments->isEmpty() && ! $user->is_district_manager) {
             return collect();
         }
 

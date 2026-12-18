@@ -42,7 +42,7 @@
                 </option>
             @endforeach
         </select>
-        <p class="muted" style="margin-top:0.35rem;">Optional. If set, the manager must be a District Admin or District View user.</p>
+        <p class="muted" style="margin-top:0.35rem;">Optional. If set, the manager must be a District Manager or District View user.</p>
 
         @include('admin.partials.toggle', [
             'id' => 'is_active',

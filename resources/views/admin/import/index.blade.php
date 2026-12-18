@@ -7,11 +7,11 @@
 
     <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">Import/Export</h1>
     <p class="muted" style="max-width:42rem;line-height:1.5;">
-        District Admins can upload schools, users, district tasks, or role assignments from a CSV,
+        District Managers can upload schools, users, district tasks, or role assignments from a CSV,
         and export district task definitions by Anchor Due Date range.
         Valid import rows are saved; invalid rows are skipped and listed below.
         Users are matched by email. Do not include Entra object IDs.
-        District Admin is an app-managed flag.
+        District Manager is an app-managed flag. Elevated District Admin is not included on user CSV import.
     </p>
 
     @if ($errors->any())

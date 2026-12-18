@@ -32,7 +32,10 @@
                 <th>@include('admin.partials.sort-link', ['column' => 'last_name', 'label' => 'Last name', 'indexRoute' => 'admin.users.index', 'sort' => $sort, 'direction' => $direction])</th>
                 <th>@include('admin.partials.sort-link', ['column' => 'title', 'label' => 'Title', 'indexRoute' => 'admin.users.index', 'sort' => $sort, 'direction' => $direction])</th>
                 <th>@include('admin.partials.sort-link', ['column' => 'email', 'label' => 'Email', 'indexRoute' => 'admin.users.index', 'sort' => $sort, 'direction' => $direction])</th>
-                <th>@include('admin.partials.sort-link', ['column' => 'is_district_admin', 'label' => 'District Admin', 'indexRoute' => 'admin.users.index', 'sort' => $sort, 'direction' => $direction])</th>
+                <th>@include('admin.partials.sort-link', ['column' => 'is_district_manager', 'label' => 'District Manager', 'indexRoute' => 'admin.users.index', 'sort' => $sort, 'direction' => $direction])</th>
+                @if ($canAssignDistrictAdmin)
+                    <th>@include('admin.partials.sort-link', ['column' => 'is_district_admin', 'label' => 'District Admin', 'indexRoute' => 'admin.users.index', 'sort' => $sort, 'direction' => $direction])</th>
+                @endif
                 <th>@include('admin.partials.sort-link', ['column' => 'is_district_view', 'label' => 'District View', 'indexRoute' => 'admin.users.index', 'sort' => $sort, 'direction' => $direction])</th>
                 <th>@include('admin.partials.sort-link', ['column' => 'is_disabled', 'label' => 'Disabled', 'indexRoute' => 'admin.users.index', 'sort' => $sort, 'direction' => $direction])</th>
                 <th></th>
@@ -49,7 +52,10 @@
                     </td>
                     <td>{{ $user->title ?: '—' }}</td>
                     <td>{{ $user->email }}</td>
-                    <td>{{ $user->is_district_admin ? 'Yes' : 'No' }}</td>
+                    <td>{{ $user->is_district_manager ? 'Yes' : 'No' }}</td>
+                    @if ($canAssignDistrictAdmin)
+                        <td>{{ $user->is_district_admin ? 'Yes' : 'No' }}</td>
+                    @endif
                     <td>{{ $user->is_district_view ? 'Yes' : 'No' }}</td>
                     <td>{{ $user->is_disabled ? 'Yes' : 'No' }}</td>
                     <td style="white-space:nowrap;">

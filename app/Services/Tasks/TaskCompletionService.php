@@ -185,7 +185,7 @@ class TaskCompletionService
     private function completeIndividualMode(TaskInstance $instance, User $actor, ?string $notes): TaskCompletion
     {
         if (! $this->auth->hasMatchingTargetAssignment($actor, $instance, requireCompleteOwn: true)
-            && ! $actor->is_district_admin) {
+            && ! $actor->is_district_manager) {
             throw ValidationException::withMessages(['task' => 'You are not an assignee for this task.']);
         }
 

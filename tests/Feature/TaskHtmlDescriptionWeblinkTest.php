@@ -28,7 +28,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
 
     public function test_admin_task_form_shows_html_editor_and_weblink_fields(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         Role::factory()->create();
 
         $this->actingAs($admin)
@@ -40,12 +40,15 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
             ->assertSee('Weblink 2 name')
             ->assertSee('Weblink 2 URL')
             ->assertSee('tinymce', false)
-            ->assertSee('weblink1_name, weblink1_url, weblink2_name, weblink2_url');
+            ->assertSee('name="weblink1_name"', false)
+            ->assertSee('name="weblink1_url"', false)
+            ->assertSee('name="weblink2_name"', false)
+            ->assertSee('name="weblink2_url"', false);
     }
 
     public function test_description_html_is_sanitized_on_save(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create();
         $role = Role::factory()->create();
 
@@ -82,7 +85,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
     #[DataProvider('invalidWeblinkUrlProvider')]
     public function test_invalid_weblink_schemes_are_rejected(string $url): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create();
         $role = Role::factory()->create();
 
@@ -102,7 +105,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
 
     public function test_http_weblink_is_not_auto_upgraded_to_https(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create();
         $role = Role::factory()->create();
 
@@ -119,7 +122,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
 
     public function test_empty_and_partial_weblinks_are_accepted(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create();
         $role = Role::factory()->create();
 
@@ -146,7 +149,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
 
     public function test_task_detail_renders_sanitized_description_and_noopener_weblinks(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create();
         $role = Role::factory()->create(['name' => 'Completer']);
         $user = User::factory()->create();
@@ -191,7 +194,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
 
     public function test_csv_round_trip_imports_weblink_columns(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create(['name' => 'Harbor High', 'code' => 'HH']);
         Role::factory()->create(['name' => 'Principal']);
 
@@ -257,7 +260,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
 
     public function test_csv_rejects_http_weblink_url(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         School::factory()->create(['code' => 'HH']);
         Role::factory()->create(['name' => 'Principal']);
 
@@ -282,7 +285,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
     public function test_district_view_can_see_task_form_but_cannot_save(): void
     {
         $viewer = User::factory()->districtView()->create();
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create();
         $role = Role::factory()->create();
 
@@ -320,7 +323,7 @@ class TaskHtmlDescriptionWeblinkTest extends TestCase
 
     public function test_import_page_documents_weblink_columns(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.import.index'))

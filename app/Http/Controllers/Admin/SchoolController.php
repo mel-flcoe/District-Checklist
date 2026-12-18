@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\School;
 use App\Models\User;
-use App\Services\Branding;
 use App\Services\Admin\AdminDashboardService;
+use App\Services\Branding;
 use App\Support\ManagedSchoolFilter;
 use App\Support\ShowInactive;
 use Illuminate\Http\RedirectResponse;
@@ -136,7 +136,8 @@ class SchoolController extends Controller
             $keepingCurrent = $existing !== null && (int) $existing->manager_user_id === $managerId;
             if (! $manager || (! $keepingCurrent && ! $manager->canBeSchoolManager())) {
                 throw ValidationException::withMessages([
-                    'manager_user_id' => 'The manager must be a District Admin or District View user.',
+                    'manager_user_id' => 'The manager must be a District Manager or District View user.',
+
                 ]);
             }
         }
@@ -157,7 +158,7 @@ class SchoolController extends Controller
         $managers = User::query()
             ->where('is_disabled', false)
             ->where(function ($query) {
-                $query->where('is_district_admin', true)
+                $query->where('is_district_manager', true)
                     ->orWhere('is_district_view', true);
             })
             ->orderBy('last_name')

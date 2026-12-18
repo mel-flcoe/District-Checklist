@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Setting;
-use App\Services\DigestSettings;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -120,5 +119,41 @@ class Branding
     public function configOrganizationName(): string
     {
         return (string) config('branding.organization_name');
+    }
+
+    /**
+     * Application name for &lt;title&gt; and the header beside the logo.
+     */
+    public function applicationName(): string
+    {
+        $stored = Setting::getValue('application_name');
+        if ($stored !== null && trim($stored) !== '') {
+            return trim($stored);
+        }
+
+        return (string) config('branding.application_name', config('branding.organization_name', 'District Checklist'));
+    }
+
+    public function persistApplicationName(string $name): void
+    {
+        Setting::setValue('application_name', trim($name));
+    }
+
+    /**
+     * Display term that replaces the phrase “School district” in the UI.
+     */
+    public function schoolDistrictTerm(): string
+    {
+        $stored = Setting::getValue('school_district_term');
+        if ($stored !== null && trim($stored) !== '') {
+            return trim($stored);
+        }
+
+        return (string) config('branding.school_district_term', 'School district');
+    }
+
+    public function persistSchoolDistrictTerm(string $term): void
+    {
+        Setting::setValue('school_district_term', trim($term));
     }
 }

@@ -8,9 +8,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * District Admin / District View gate.
+ * District Manager / District View gate.
  *
- * District Admin may read and write. District View may read the same admin
+ * District Manager may read and write. District View may read the same admin
  * screens and cannot mutate. Both flags are app-managed on dc_user.
  */
 class EnsureDistrictAccess
@@ -20,7 +20,7 @@ class EnsureDistrictAccess
         $user = $request->user();
 
         if (! $user || $user->is_disabled || ! $user->canViewDistrictAdmin()) {
-            throw new HttpException(403, 'District Admin or District View access required.');
+            throw new HttpException(403, 'District Manager or District View access required.');
         }
 
         if (! $request->isMethodSafe() && ! $user->canEditDistrictAdmin()) {

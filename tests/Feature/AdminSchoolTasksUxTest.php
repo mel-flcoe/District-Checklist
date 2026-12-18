@@ -40,7 +40,7 @@ class AdminSchoolTasksUxTest extends TestCase
 
         $school = School::factory()->create(['name' => 'Task View School']);
         $role = Role::factory()->create();
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $future = app(TaskDefinitionService::class)->create([
             'title' => 'Future packet',
@@ -107,7 +107,7 @@ class AdminSchoolTasksUxTest extends TestCase
 
         $school = School::factory()->create(['name' => 'Print Hooks School']);
         $role = Role::factory()->create();
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $overdue = app(TaskDefinitionService::class)->create([
             'title' => 'Late form',
@@ -134,7 +134,7 @@ class AdminSchoolTasksUxTest extends TestCase
 
     public function test_schools_index_bolds_active_school_names_only(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $active = School::factory()->create(['name' => 'Active Ridge', 'is_active' => true]);
         $inactive = School::factory()->create(['name' => 'Retired Valley', 'is_active' => false]);
 
@@ -163,7 +163,7 @@ class AdminSchoolTasksUxTest extends TestCase
     {
         Http::preventStrayRequests();
 
-        $admin = User::factory()->districtAdmin()->create([
+        $admin = User::factory()->districtManager()->create([
             'email' => 'admin@example.com',
         ]);
 

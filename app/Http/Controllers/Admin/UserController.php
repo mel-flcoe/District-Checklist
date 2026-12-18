@@ -20,6 +20,7 @@ class UserController extends Controller
         'last_name',
         'title',
         'email',
+        'is_district_manager',
         'is_district_admin',
         'is_district_view',
         'is_disabled',
@@ -44,19 +45,22 @@ class UserController extends Controller
             'showInactive' => $showInactive,
             'sort' => $sort,
             'direction' => $direction,
+            'canAssignDistrictAdmin' => $request->user()?->canAssignDistrictAdmin() ?? false,
         ]);
     }
 
-    public function create(Branding $branding): View
+    public function create(Request $request, Branding $branding): View
     {
         return view('admin.users.form', [
             'branding' => $branding,
             'user' => new User([
                 'is_disabled' => false,
+                'is_district_manager' => false,
                 'is_district_admin' => false,
                 'is_district_view' => false,
             ]),
             'mode' => 'create',
+            'canAssignDistrictAdmin' => $request->user()?->canAssignDistrictAdmin() ?? false,
         ]);
     }
 
@@ -85,6 +89,7 @@ class UserController extends Controller
             'user' => $user,
             'assignments' => $assignments,
             'showInactive' => $showInactive,
+            'canAssignDistrictAdmin' => $request->user()?->canAssignDistrictAdmin() ?? false,
         ]);
     }
 
@@ -95,7 +100,7 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $user->fill($this->validatedFlags($request))->save();
+        $user->fill($this->validatedFlags($request, $user))->save();
 
         return redirect()
             ->route('admin.users.show', $user)
@@ -131,7 +136,7 @@ class UserController extends Controller
     }
 
     /**
-     * @return array{first_name: string, last_name: string, email: string, display_name: string, title: ?string, is_disabled: bool, is_district_admin: bool, is_district_view: bool}
+     * @return array{first_name: string, last_name: string, email: string, display_name: string, title: ?string, is_disabled: bool, is_district_manager: bool, is_district_admin: bool, is_district_view: bool}
      */
     private function validatedIdentity(Request $request): array
     {
@@ -147,11 +152,12 @@ class UserController extends Controller
             'display_name' => ['nullable', 'string', 'max:120'],
             'title' => ['nullable', 'string', 'max:128'],
             'is_disabled' => ['sometimes', 'boolean'],
+            'is_district_manager' => ['sometimes', 'boolean'],
             'is_district_admin' => ['sometimes', 'boolean'],
             'is_district_view' => ['sometimes', 'boolean'],
         ]);
 
-        $flags = $this->exclusiveDistrictFlags($request);
+        $flags = $this->exclusiveDistrictFlags($request, null);
         $first = $validated['first_name'];
         $last = $validated['last_name'];
         $display = trim((string) ($validated['display_name'] ?? ''));
@@ -168,46 +174,58 @@ class UserController extends Controller
             'display_name' => $display,
             'title' => $title !== '' ? $title : null,
             'is_disabled' => $request->boolean('is_disabled'),
+            'is_district_manager' => $flags['is_district_manager'],
             'is_district_admin' => $flags['is_district_admin'],
             'is_district_view' => $flags['is_district_view'],
         ];
     }
 
     /**
-     * @return array{is_disabled: bool, is_district_admin: bool, is_district_view: bool}
+     * @return array{is_disabled: bool, is_district_manager: bool, is_district_admin: bool, is_district_view: bool}
      */
-    private function validatedFlags(Request $request): array
+    private function validatedFlags(Request $request, User $existing): array
     {
         $request->validate([
             'is_disabled' => ['sometimes', 'boolean'],
+            'is_district_manager' => ['sometimes', 'boolean'],
             'is_district_admin' => ['sometimes', 'boolean'],
             'is_district_view' => ['sometimes', 'boolean'],
         ]);
 
-        $flags = $this->exclusiveDistrictFlags($request);
+        $flags = $this->exclusiveDistrictFlags($request, $existing);
 
         return [
             'is_disabled' => $request->boolean('is_disabled'),
+            'is_district_manager' => $flags['is_district_manager'],
             'is_district_admin' => $flags['is_district_admin'],
             'is_district_view' => $flags['is_district_view'],
         ];
     }
 
     /**
-     * @return array{is_district_admin: bool, is_district_view: bool}
+     * @return array{is_district_manager: bool, is_district_admin: bool, is_district_view: bool}
      */
-    private function exclusiveDistrictFlags(Request $request): array
+    private function exclusiveDistrictFlags(Request $request, ?User $existing): array
     {
-        $isDistrictAdmin = $request->boolean('is_district_admin');
+        $isDistrictManager = $request->boolean('is_district_manager');
         $isDistrictView = $request->boolean('is_district_view');
+        $actor = $request->user();
+        $canAssign = $actor?->canAssignDistrictAdmin() ?? false;
 
-        if ($isDistrictAdmin && $isDistrictView) {
+        if ($canAssign) {
+            $isDistrictAdmin = $request->boolean('is_district_admin');
+        } else {
+            $isDistrictAdmin = $existing?->is_district_admin ?? false;
+        }
+
+        if (($isDistrictManager || $isDistrictAdmin) && $isDistrictView) {
             throw ValidationException::withMessages([
-                'is_district_view' => 'A user cannot have both District Admin and District View.',
+                'is_district_view' => 'A user cannot have District View together with District Manager or District Admin.',
             ]);
         }
 
         return [
+            'is_district_manager' => $isDistrictManager,
             'is_district_admin' => $isDistrictAdmin,
             'is_district_view' => $isDistrictView,
         ];
