@@ -25,7 +25,8 @@
             <p style="color:#0b5f8a;font-weight:600;">District View is active (read-only).</p>
         @endif
         <p style="margin-top:1.25rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
-            <a class="dc-btn" href="{{ route('school.my-tasks') }}">My tasks</a>
+            <a class="dc-btn" href="{{ route('articles.index') }}">Articles</a>
+            <a class="dc-btn secondary" href="{{ route('school.my-tasks') }}">My tasks</a>
             <a class="dc-btn secondary" href="{{ route('school.status') }}">School status</a>
             @if (auth()->user()->canViewDistrictAdmin())
                 <a class="dc-btn secondary" href="{{ route('admin.dashboard') }}">Admin dashboard</a>

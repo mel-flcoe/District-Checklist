@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Services\Articles;
+
+use App\Models\Article;
+use App\Models\ArticleRead;
+use App\Models\User;
+use App\Services\ArticleSettings;
+use App\Services\SafeHtml;
+use App\Support\HtmlPasteCleaner;
+use App\Support\HtmlWordTeaser;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+class ArticleService
+{
+    public function __construct(
+        private SafeHtml $safeHtml,
+        private HtmlPasteCleaner $pasteCleaner,
+        private ArticleAudience $audience,
+        private ArticleSettings $settings,
+    ) {}
+
+    /**
+     * @param  array{
+     *     title: string,
+     *     body_html: ?string,
+     *     audience: string,
+     *     audience_role_id: ?int,
+     *     is_published: bool,
+     *     thumbnail_path: ?string,
+     *     clean_paste?: bool
+     * }  $data
+     */
+    public function create(array $data, User $actor): Article
+    {
+        return Article::query()->create([
+            'title' => $data['title'],
+            'body_html' => $this->prepareBody($data['body_html'] ?? '', (bool) ($data['clean_paste'] ?? true)),
+            'thumbnail_path' => $data['thumbnail_path'] ?? null,
+            'audience' => $data['audience'],
+            'audience_role_id' => $data['audience'] === Article::AUDIENCE_ROLE
+                ? ($data['audience_role_id'] ?? null)
+                : null,
+            'is_published' => $data['is_published'],
+            'published_at' => $data['is_published'] ? now() : null,
+            'created_by_id' => $actor->id,
+            'updated_by_id' => $actor->id,
+        ]);
+    }
+
+    /**
+     * @param  array{
+     *     title: string,
+     *     body_html: ?string,
+     *     audience: string,
+     *     audience_role_id: ?int,
+     *     is_published: bool,
+     *     thumbnail_path: ?string,
+     *     clean_paste?: bool
+     * }  $data
+     */
+    public function update(Article $article, array $data, User $actor): Article
+    {
+        $wasPublished = $article->is_published;
+        $publishing = $data['is_published'] && ! $wasPublished;
+
+        $article->fill([
+            'title' => $data['title'],
+            'body_html' => $this->prepareBody($data['body_html'] ?? '', (bool) ($data['clean_paste'] ?? true)),
+            'thumbnail_path' => array_key_exists('thumbnail_path', $data)
+                ? $data['thumbnail_path']
+                : $article->thumbnail_path,
+            'audience' => $data['audience'],
+            'audience_role_id' => $data['audience'] === Article::AUDIENCE_ROLE
+                ? ($data['audience_role_id'] ?? null)
+                : null,
+            'is_published' => $data['is_published'],
+            'published_at' => $data['is_published']
+                ? ($publishing || $article->published_at === null ? now() : $article->published_at)
+                : null,
+            'updated_by_id' => $actor->id,
+        ]);
+        $article->save();
+
+        return $article->refresh();
+    }
+
+    public function prepareBody(string $html, bool $cleanPaste = true): string
+    {
+        if ($cleanPaste) {
+            $html = $this->pasteCleaner->clean($html);
+        }
+
+        return $this->safeHtml->sanitizeArticle($html);
+    }
+
+    public function markRead(Article $article, User $user, ?Carbon $at = null): void
+    {
+        ArticleRead::query()->updateOrCreate(
+            [
+                'article_id' => $article->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'read_at' => $at ?? now(),
+            ],
+        );
+    }
+
+    public function markUnread(Article $article, User $user): void
+    {
+        ArticleRead::query()
+            ->where('article_id', $article->id)
+            ->where('user_id', $user->id)
+            ->delete();
+    }
+
+    public function isRead(Article $article, User $user): bool
+    {
+        return ArticleRead::query()
+            ->where('article_id', $article->id)
+            ->where('user_id', $user->id)
+            ->exists();
+    }
+
+    /**
+     * @return Collection<int, Article>
+     */
+    public function listForUser(User $user, bool $unreadOnly = false): Collection
+    {
+        $query = $this->audience->visibleTo($user)
+            ->with(['audienceRole'])
+            ->orderByDesc('published_at')
+            ->orderByDesc('id');
+
+        if ($unreadOnly) {
+            $query->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id));
+        }
+
+        return $query->get();
+    }
+
+    public function unreadCount(User $user): int
+    {
+        return $this->audience->visibleTo($user)
+            ->whereDoesntHave('reads', fn ($q) => $q->where('user_id', $user->id))
+            ->count();
+    }
+
+    /**
+     * @return array{
+     *     id: int,
+     *     title: string,
+     *     teaser: string,
+     *     thumbnail_url: ?string,
+     *     published_at: ?string,
+     *     audience_label: string,
+     *     is_read: bool,
+     *     url: string
+     * }
+     */
+    public function serializeForList(Article $article, User $user): array
+    {
+        return [
+            'id' => $article->id,
+            'title' => $article->title,
+            'teaser' => HtmlWordTeaser::fromHtml($article->body_html),
+            'thumbnail_url' => $this->settings->resolveThumbnailUrl($article->thumbnail_path),
+            'published_at' => $article->published_at?->toDateTimeString(),
+            'audience_label' => $article->isAudienceAll()
+                ? 'All users'
+                : ($article->audienceRole?->name ?? 'Role'),
+            'is_read' => $this->isRead($article, $user),
+            'url' => route('articles.show', $article),
+        ];
+    }
+
+    public function delete(Article $article): void
+    {
+        DB::transaction(function () use ($article): void {
+            $article->reads()->delete();
+            $article->delete();
+        });
+    }
+}

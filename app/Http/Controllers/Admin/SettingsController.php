@@ -9,6 +9,7 @@ use App\Models\School;
 use App\Models\Setting;
 use App\Models\TaskInstance;
 use App\Models\User;
+use App\Services\ArticleSettings;
 use App\Services\Branding;
 use App\Services\DigestSettings;
 use Carbon\Carbon;
@@ -19,7 +20,7 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    public function edit(Branding $branding, DigestSettings $digest): View
+    public function edit(Branding $branding, DigestSettings $digest, ArticleSettings $articleSettings): View
     {
         return view('admin.settings.edit', [
             'branding' => $branding,
@@ -36,11 +37,17 @@ class SettingsController extends Controller
             'materializeTime' => $digest->materializeTime(),
             'timezone' => $digest->timezone(),
             'timezones' => \DateTimeZone::listIdentifiers(),
+            'articleDefaultThumbnailPath' => $articleSettings->defaultThumbnailPath(),
+            'articleDefaultThumbnailUrl' => $articleSettings->defaultThumbnailUrl(),
         ]);
     }
 
-    public function update(Request $request, Branding $branding, DigestSettings $digest): RedirectResponse
-    {
+    public function update(
+        Request $request,
+        Branding $branding,
+        DigestSettings $digest,
+        ArticleSettings $articleSettings,
+    ): RedirectResponse {
         $validated = $request->validate([
             'application_name' => ['required', 'string', 'max:200'],
             'school_district_term' => ['required', 'string', 'max:100'],
@@ -56,6 +63,8 @@ class SettingsController extends Controller
                 'max:1024',
                 'mimetypes:image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,image/vnd.microsoft.icon',
             ],
+            'article_default_thumbnail_upload' => ['nullable', 'file', 'image', 'max:5120'],
+            'clear_article_default_thumbnail' => ['sometimes', 'boolean'],
         ]);
 
         $branding->persistApplicationName($validated['application_name']);
@@ -73,6 +82,15 @@ class SettingsController extends Controller
         if ($request->hasFile('favicon_upload')) {
             $stored = $request->file('favicon_upload')->store('branding', 'public');
             Setting::setValue('favicon_path', 'storage/'.$stored);
+        }
+
+        if ($request->boolean('clear_article_default_thumbnail')) {
+            $articleSettings->persistDefaultThumbnailPath(null);
+        }
+
+        if ($request->hasFile('article_default_thumbnail_upload')) {
+            $stored = $request->file('article_default_thumbnail_upload')->store('articles/thumbnails', 'public');
+            $articleSettings->persistDefaultThumbnailPath('storage/'.$stored);
         }
 
         return redirect()

@@ -2,6 +2,7 @@
     <a href="{{ route('admin.dashboard') }}" @class(['active' => request()->routeIs('admin.dashboard')])>Dashboard</a>
     <a href="{{ route('admin.schools.index') }}" @class(['active' => request()->routeIs('admin.schools.*')])>Schools</a>
     <a href="{{ route('admin.tasks.index') }}" @class(['active' => request()->routeIs('admin.tasks.*')])>Tasks</a>
+    <a href="{{ route('admin.articles.index') }}" @class(['active' => request()->routeIs('admin.articles.*')])>Articles</a>
     <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>Users</a>
     <a href="{{ route('admin.roles.index') }}" @class(['active' => request()->routeIs('admin.roles.*')])>Roles</a>
     <a href="{{ route('admin.assignments.index') }}" @class(['active' => request()->routeIs('admin.assignments.*')])>Assignments</a>
