@@ -48,4 +48,12 @@ class HtmlWordTeaserTest extends TestCase
             HtmlWordTeaser::fromHtml("<p>A &amp; B\n\nready</p>"),
         );
     }
+
+    public function test_separates_words_across_block_elements(): void
+    {
+        $this->assertSame(
+            'What changed Please review Early release',
+            HtmlWordTeaser::fromHtml('<h2>What changed</h2><p>Please review</p><ul><li>Early release</li></ul>'),
+        );
+    }
 }

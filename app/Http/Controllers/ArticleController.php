@@ -58,8 +58,9 @@ class ArticleController extends Controller
 
         $articles->markUnread($article, $request->user());
 
+        // Never return to the show page — viewing would immediately mark it read again.
         return redirect()
-            ->back(fallback: route('articles.index'))
+            ->route('articles.index')
             ->with('status', 'Article marked unread.');
     }
 }

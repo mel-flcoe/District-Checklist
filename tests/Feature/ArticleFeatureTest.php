@@ -135,13 +135,20 @@ class ArticleFeatureTest extends TestCase
         ]);
 
         $this->actingAs($user)
+            ->from(route('articles.show', $article))
             ->post(route('articles.unread', $article))
-            ->assertRedirect();
+            ->assertRedirect(route('articles.index'));
 
         $this->assertDatabaseMissing('dc_article_read', [
             'article_id' => $article->id,
             'user_id' => $user->id,
         ]);
+
+        $this->actingAs($user)
+            ->get(route('articles.index'))
+            ->assertOk()
+            ->assertSee('Read tracking', false)
+            ->assertSee('Unread', false);
     }
 
     public function test_article_list_shows_twenty_word_teaser(): void

@@ -17,7 +17,9 @@ class HtmlWordTeaser
             return '';
         }
 
-        $plain = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // Insert spaces around block tags so adjacent headings/lists don't glue words.
+        $spaced = preg_replace('/<\/?(?:p|div|h[1-6]|li|ul|ol|br|tr|td|th|blockquote)[^>]*>/iu', ' ', $html) ?? $html;
+        $plain = html_entity_decode(strip_tags($spaced), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $plain = preg_replace('/\s+/u', ' ', trim($plain)) ?? '';
 
         if ($plain === '') {
