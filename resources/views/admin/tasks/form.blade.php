@@ -28,7 +28,7 @@
                     @if ($canEditAdmin)
                         <button class="dc-btn" type="submit">Import district tasks</button>
                     @endif
-                    <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Open CSV import</a>
+                    <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Open Import/Export</a>
                 </div>
             </form>
         </section>
@@ -135,17 +135,19 @@
             <option value="yearly" @selected(old('recurrence', $definition->recurrence) === 'yearly')>Yearly</option>
         </select>
 
-        <label for="recurrence_end_date">Recurrence end (optional)</label>
+        @php($recurrenceValue = old('recurrence', $definition->recurrence ?? 'none'))
+        <label for="recurrence_end_date" @if ($recurrenceValue === 'none') hidden style="display:none;" @endif>Recurrence end (optional)</label>
         <input
             id="recurrence_end_date"
             name="recurrence_end_date"
             type="date"
             value="{{ old('recurrence_end_date', optional($definition->recurrence_end_date)->toDateString()) }}"
             @disabled(! $canEditAdmin)
+            @if ($recurrenceValue === 'none') hidden style="display:none;" @endif
         >
 
         <label for="horizon_months">Materialize horizon (months)</label>
-        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', $definition->horizon_months ?? 3) }}" @disabled(! $canEditAdmin)>
+        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', $definition->horizon_months ?? 12) }}" @disabled(! $canEditAdmin)>
 
         @include('admin.partials.toggle', [
             'id' => 'is_active',
@@ -184,6 +186,8 @@
             syncPicker();
         })();
     </script>
+
+    @include('partials.task-recurrence-horizon-script')
 
     @include('partials.html-editor', [
         'selector' => '#description',

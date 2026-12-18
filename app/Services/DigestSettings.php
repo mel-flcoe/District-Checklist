@@ -44,6 +44,16 @@ class DigestSettings
         return $this->normalizeTime($stored ?? '07:00');
     }
 
+    /**
+     * Daily materialize job time (dc:materialize-tasks), in the Settings timezone.
+     */
+    public function materializeTime(): string
+    {
+        $stored = Setting::getValue('materialize_time', (string) config('digest.materialize_time'));
+
+        return $this->normalizeTime($stored ?? '05:15');
+    }
+
     public function timezone(): string
     {
         $stored = Setting::getValue('digest_timezone', (string) config('digest.timezone'));
@@ -72,14 +82,32 @@ class DigestSettings
         Setting::setValue('digest_timezone', trim($timezone));
     }
 
+    public function persistMaterializeTime(string $time): void
+    {
+        Setting::setValue('materialize_time', $this->normalizeTime($time));
+    }
+
     /**
      * Whether the digest command should run for the current clock minute.
      */
     public function shouldSendNow(?CarbonInterface $now = null): bool
     {
+        return $this->matchesConfiguredTime($this->sendTime(), $now);
+    }
+
+    /**
+     * Whether the materialize command should run for the current clock minute.
+     */
+    public function shouldMaterializeNow(?CarbonInterface $now = null): bool
+    {
+        return $this->matchesConfiguredTime($this->materializeTime(), $now);
+    }
+
+    private function matchesConfiguredTime(string $time, ?CarbonInterface $now = null): bool
+    {
         $tz = $this->timezone();
         $now = ($now ?? now($tz))->copy()->timezone($tz);
-        [$hour, $minute] = array_map('intval', explode(':', $this->sendTime()));
+        [$hour, $minute] = array_map('intval', explode(':', $time));
 
         return (int) $now->format('G') === $hour
             && (int) $now->format('i') === $minute;

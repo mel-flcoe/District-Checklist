@@ -73,11 +73,19 @@
             <option value="yearly" @selected(old('recurrence') === 'yearly')>Yearly</option>
         </select>
 
-        <label for="recurrence_end_date">Recurrence end (optional)</label>
-        <input id="recurrence_end_date" name="recurrence_end_date" type="date" value="{{ old('recurrence_end_date') }}" @disabled(! $canCreateSchoolTask)>
+        @php($recurrenceValue = old('recurrence', 'none'))
+        <label for="recurrence_end_date" @if ($recurrenceValue === 'none') hidden style="display:none;" @endif>Recurrence end (optional)</label>
+        <input
+            id="recurrence_end_date"
+            name="recurrence_end_date"
+            type="date"
+            value="{{ old('recurrence_end_date') }}"
+            @disabled(! $canCreateSchoolTask)
+            @if ($recurrenceValue === 'none') hidden style="display:none;" @endif
+        >
 
         <label for="horizon_months">Materialize horizon (months)</label>
-        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', 3) }}" @disabled(! $canCreateSchoolTask)>
+        <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ old('horizon_months', 12) }}" @disabled(! $canCreateSchoolTask)>
 
         <div class="actions">
             @if ($canCreateSchoolTask)
@@ -86,6 +94,8 @@
             <a class="dc-btn secondary" href="{{ route('school.my-tasks') }}">Cancel</a>
         </div>
     </form>
+
+    @include('partials.task-recurrence-horizon-script')
 
     @include('partials.html-editor', [
         'selector' => '#description',

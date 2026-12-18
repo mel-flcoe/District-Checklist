@@ -26,7 +26,7 @@ class AdminPagesDistrictViewTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.users.index'))
             ->assertOk()
-            ->assertSee('Import CSV')
+            ->assertSee('Import/Export')
             ->assertSee('Add user')
             ->assertSee('Create task')
             ->assertSee('First name')
@@ -242,7 +242,7 @@ class AdminPagesDistrictViewTest extends TestCase
             ->get(route('admin.users.index'))
             ->assertOk()
             ->assertSee('Sam')
-            ->assertDontSee('Import CSV')
+            ->assertDontSee('Import/Export')
             ->assertDontSee('Create task')
             ->assertDontSee('Add user')
             ->assertDontSee('Disable</button>', false);
@@ -257,7 +257,7 @@ class AdminPagesDistrictViewTest extends TestCase
             ->get(route('admin.schools.index'))
             ->assertOk()
             ->assertSee('Viewer High')
-            ->assertDontSee('Import CSV')
+            ->assertDontSee('Import/Export')
             ->assertDontSee('Add school')
             ->assertDontSee('Deactivate');
         $this->actingAs($viewer)
@@ -270,7 +270,7 @@ class AdminPagesDistrictViewTest extends TestCase
         $this->actingAs($viewer)
             ->get(route('admin.tasks.index'))
             ->assertOk()
-            ->assertDontSee('Import CSV')
+            ->assertDontSee('Import/Export')
             ->assertDontSee('Add district task');
         $this->actingAs($viewer)
             ->get(route('admin.roles.index'))
@@ -279,7 +279,7 @@ class AdminPagesDistrictViewTest extends TestCase
         $this->actingAs($viewer)
             ->get(route('admin.assignments.index'))
             ->assertOk()
-            ->assertDontSee('Import CSV')
+            ->assertDontSee('Import/Export')
             ->assertDontSee('Assign role');
         $this->actingAs($viewer)
             ->get(route('admin.settings.edit'))
@@ -287,8 +287,13 @@ class AdminPagesDistrictViewTest extends TestCase
             ->assertDontSee('Save settings');
         $this->actingAs($viewer)
             ->get(route('admin.import.index'))
-            ->assertOk()
-            ->assertDontSee('Import CSV');
+            ->assertForbidden();
+        $this->actingAs($viewer)
+            ->get(route('admin.import.export', [
+                'anchor_due_from' => '2026-01-01',
+                'anchor_due_to' => '2026-12-31',
+            ]))
+            ->assertForbidden();
         $this->actingAs($viewer)->get(route('admin.schools.print', $school))->assertOk();
         $this->actingAs($viewer)->get(route('school.status'))->assertOk();
 
@@ -315,6 +320,7 @@ class AdminPagesDistrictViewTest extends TestCase
             ->put(route('admin.settings.update'), [
                 'organization_name' => 'Hacked',
                 'digest_send_time' => '07:00',
+                'materialize_time' => '05:15',
                 'digest_timezone' => 'America/New_York',
             ])
             ->assertForbidden();

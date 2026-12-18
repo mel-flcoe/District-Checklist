@@ -11,11 +11,12 @@ Artisan::command('inspire', function () {
 
 /*
 | Cron entrypoint: `* * * * * php artisan schedule:run`
-| Digest send time comes from Admin → Settings (dc_setting).
+| Digest send time and materialize time come from Admin → Settings (dc_setting).
+| Both use the Settings timezone (default America/New_York).
 */
 Schedule::command('dc:materialize-tasks')
-    ->dailyAt('05:15')
-    ->timezone('America/New_York')
+    ->everyMinute()
+    ->when(fn () => app(DigestSettings::class)->shouldMaterializeNow())
     ->withoutOverlapping();
 
 Schedule::command('dc:send-reminder-digests')
