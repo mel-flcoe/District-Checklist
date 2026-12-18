@@ -41,6 +41,16 @@ class CsvImportService
         'entra_id',
     ];
 
+    /**
+     * Elevated District Admin is assigned in the Users UI only — never via CSV.
+     *
+     * @var list<string>
+     */
+    private const FORBIDDEN_DISTRICT_ADMIN_HEADERS = [
+        'is_district_admin',
+        'district_admin',
+    ];
+
     public function __construct(
         private TaskDefinitionService $definitions,
     ) {}
@@ -69,9 +79,9 @@ class CsvImportService
             self::KIND_USERS => [
                 'label' => 'Users',
                 'required' => ['first_name', 'last_name', 'email'],
-                'optional' => ['display_name', 'title', 'is_disabled', 'is_district_admin', 'is_district_view'],
+                'optional' => ['display_name', 'title', 'is_disabled', 'is_district_manager', 'is_district_view'],
                 'example' => 'Pat,Lee,pat.lee@example.com,Pat Lee,Principal,0,0,0',
-                'note' => 'Users are matched by email. Do not include Entra object IDs. District Admin and District View are app-managed flags and cannot both be set. Title is optional; omit the title column to leave existing titles unchanged.',
+                'note' => 'Users are matched by email. Do not include Entra object IDs. District Manager and District View are app-managed flags and cannot both be set. Elevated District Admin (is_district_admin) is not importable — assign it in Users. Title is optional; omit the title column to leave existing titles unchanged.',
             ],
             self::KIND_TASKS => [
                 'label' => 'District tasks',
@@ -337,6 +347,14 @@ class CsvImportService
                     'rows' => [],
                 ];
             }
+            if (in_array($normalized, self::FORBIDDEN_DISTRICT_ADMIN_HEADERS, true)) {
+                fclose($handle);
+
+                return [
+                    'file_error' => 'CSV files must not include is_district_admin. Elevated District Admin is assigned in Users only.',
+                    'rows' => [],
+                ];
+            }
             $headers[] = $normalized;
         }
 
@@ -561,11 +579,11 @@ class CsvImportService
                 : $this->parseBoolean($values['is_disabled'], 'is_disabled');
         }
 
-        $isDistrictAdmin = false;
-        if (in_array('is_district_admin', $headers, true)) {
-            $isDistrictAdmin = ($values['is_district_admin'] ?? '') === ''
+        $isDistrictManager = false;
+        if (in_array('is_district_manager', $headers, true)) {
+            $isDistrictManager = ($values['is_district_manager'] ?? '') === ''
                 ? false
-                : $this->parseBoolean($values['is_district_admin'], 'is_district_admin');
+                : $this->parseBoolean($values['is_district_manager'], 'is_district_manager');
         }
 
         $isDistrictView = false;
@@ -577,21 +595,22 @@ class CsvImportService
 
         $existing = User::query()->where('email', $email)->first();
 
-        $resolvedAdmin = in_array('is_district_admin', $headers, true)
-            ? $isDistrictAdmin
-            : ($existing?->is_district_admin ?? false);
+        $resolvedManager = in_array('is_district_manager', $headers, true)
+            ? $isDistrictManager
+            : ($existing?->is_district_manager ?? false);
         $resolvedView = in_array('is_district_view', $headers, true)
             ? $isDistrictView
             : ($existing?->is_district_view ?? false);
+        $resolvedElevatedAdmin = $existing?->is_district_admin ?? false;
 
-        if ($resolvedAdmin && $resolvedView) {
-            if (in_array('is_district_admin', $headers, true) && $isDistrictAdmin && ! in_array('is_district_view', $headers, true)) {
+        if (($resolvedManager || $resolvedElevatedAdmin) && $resolvedView) {
+            if (in_array('is_district_manager', $headers, true) && $isDistrictManager && ! in_array('is_district_view', $headers, true)) {
                 $resolvedView = false;
-            } elseif (in_array('is_district_view', $headers, true) && $isDistrictView && ! in_array('is_district_admin', $headers, true)) {
-                $resolvedAdmin = false;
+            } elseif (in_array('is_district_view', $headers, true) && $isDistrictView && ! in_array('is_district_manager', $headers, true)) {
+                $resolvedManager = false;
             } else {
                 throw ValidationException::withMessages([
-                    'is_district_view' => 'A user cannot have both District Admin and District View.',
+                    'is_district_view' => 'A user cannot have District View together with District Manager or District Admin.',
                 ]);
             }
         }
@@ -602,7 +621,7 @@ class CsvImportService
             'email' => $email,
             'display_name' => $display,
             'is_disabled' => in_array('is_disabled', $headers, true) ? $isDisabled : ($existing?->is_disabled ?? false),
-            'is_district_admin' => $resolvedAdmin,
+            'is_district_manager' => $resolvedManager,
             'is_district_view' => $resolvedView,
         ];
 

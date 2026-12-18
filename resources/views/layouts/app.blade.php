@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', config('branding.organization_name'))</title>
     @php($branding = $branding ?? app(\App\Services\Branding::class))
+    <title>@yield('title', $branding->applicationName())</title>
     <link rel="icon" href="{{ $branding->faviconUrl() }}">
     <style>
         :root {
@@ -149,6 +149,34 @@
             color: inherit;
         }
         .school-tile .counts { font-size: 0.9rem; line-height: 1.45; }
+        .tile-grid.layout-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+        .tile-grid.layout-rows .school-tile {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            min-height: 0;
+            padding: 0.85rem 1rem;
+        }
+        .tile-grid.layout-rows .school-tile h3 { margin: 0; }
+        .tile-grid.layout-rows .school-tile .counts {
+            display: flex;
+            gap: 1.25rem;
+            flex-wrap: wrap;
+            text-align: right;
+        }
+        .dc-layout-toggle {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+            margin: 0 0 1rem;
+        }
+        .dc-layout-toggle .dc-btn { padding: 0.35rem 0.75rem; font-size: 0.85rem; }
         .dc-table-wrap,
         .status-grid-wrap {
             width: 100%;
@@ -397,7 +425,7 @@
     <header class="dc-header">
         <a class="dc-brand" href="{{ route('home') }}">
             <img src="{{ $branding->logoUrl() }}" alt="{{ $branding->logoAlt() }}">
-            <span class="dc-brand-name">{{ $branding->organizationName() }}</span>
+            <span class="dc-brand-name">{{ $branding->applicationName() }}</span>
         </a>
         <nav class="dc-nav">
             @auth

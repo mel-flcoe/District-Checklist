@@ -13,8 +13,8 @@ class SchoolManagerTest extends TestCase
 
     public function test_school_form_allows_an_empty_manager_choice(): void
     {
-        $admin = User::factory()->districtAdmin()->create([
-            'display_name' => 'District Admin',
+        $admin = User::factory()->districtManager()->create([
+            'display_name' => 'District Manager',
         ]);
         User::factory()->create(['display_name' => 'Campus Staff']);
 
@@ -23,13 +23,13 @@ class SchoolManagerTest extends TestCase
             ->assertOk()
             ->assertSee('Manager')
             ->assertSee('No manager')
-            ->assertSee('District Admin')
+            ->assertSee('District Manager')
             ->assertDontSee('Campus Staff');
     }
 
     public function test_school_can_be_created_without_a_manager(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->post(route('admin.schools.store'), [
@@ -57,7 +57,7 @@ class SchoolManagerTest extends TestCase
 
     public function test_school_manager_must_be_district_admin_or_district_view(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $viewer = User::factory()->districtView()->create();
         $staff = User::factory()->create();
 
@@ -70,7 +70,7 @@ class SchoolManagerTest extends TestCase
             ])
             ->assertRedirect(route('admin.schools.create'))
             ->assertSessionHasErrors([
-                'manager_user_id' => 'The manager must be a District Admin or District View user.',
+                'manager_user_id' => 'The manager must be a District Manager or District View user.',
             ]);
 
         $this->assertDatabaseMissing('dc_school', ['name' => 'Staff Managed']);
@@ -91,7 +91,7 @@ class SchoolManagerTest extends TestCase
 
     public function test_existing_school_without_a_manager_stays_usable(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create([
             'name' => 'Open Campus',
             'manager_user_id' => null,
@@ -114,7 +114,7 @@ class SchoolManagerTest extends TestCase
 
     public function test_school_manager_can_be_cleared(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create([
             'name' => 'Harbor High',
             'manager_user_id' => $admin->id,

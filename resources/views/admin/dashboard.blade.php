@@ -1,15 +1,21 @@
 @extends('layouts.app')
 
-@section('title', 'Admin dashboard — '.$branding->organizationName())
+@section('title', 'Admin dashboard — '.$branding->applicationName())
 
 @section('content')
     @include('admin.partials.nav')
 
-    <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">District Admin dashboard</h1>
+    <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">District Manager dashboard</h1>
     <p class="muted" style="max-width:42rem;line-height:1.5;">
-        Each school tile shows open tasks due within 7 days and past due.
-        Tiles turn <strong>red</strong> when any task is past due; otherwise <strong>green</strong>.
+        Each school {{ $dashboardLayout === 'rows' ? 'row' : 'tile' }} shows open tasks due within 7 days and past due.
+        Items turn <strong>red</strong> when any task is past due; otherwise <strong>green</strong>.
     </p>
+
+    <div class="dc-layout-toggle">
+        <span class="muted" style="font-size:0.9rem;font-weight:600;">Layout</span>
+        <a class="dc-btn {{ $dashboardLayout === 'tiles' ? '' : 'secondary' }}" href="{{ route('admin.dashboard', array_filter(['layout' => 'tiles', 'managed_only' => $managedOnly ? 1 : null])) }}">Tiles</a>
+        <a class="dc-btn {{ $dashboardLayout === 'rows' ? '' : 'secondary' }}" href="{{ route('admin.dashboard', array_filter(['layout' => 'rows', 'managed_only' => $managedOnly ? 1 : null])) }}">Rows</a>
+    </div>
 
     @include('admin.partials.managed-school-toggle', [
         'indexRoute' => 'admin.dashboard',
@@ -17,7 +23,7 @@
         'canFilterManagedSchools' => $canFilterManagedSchools,
     ])
 
-    <div class="tile-grid">
+    <div class="tile-grid {{ $dashboardLayout === 'rows' ? 'layout-rows' : '' }}" data-layout="{{ $dashboardLayout }}">
         @forelse ($tiles as $tile)
             <a
                 class="school-tile {{ $tile['tile_color'] }}"

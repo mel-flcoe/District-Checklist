@@ -23,7 +23,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_non_admin_is_forbidden_from_csv_import(): void
     {
-        $user = User::factory()->create(['is_district_admin' => false]);
+        $user = User::factory()->create(['is_district_manager' => false]);
 
         $this->actingAs($user)
             ->get(route('admin.import.index'))
@@ -39,7 +39,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_admin_import_page_lists_csv_column_headers(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.import.index'))
@@ -47,7 +47,7 @@ class AdminCsvImportTest extends TestCase
             ->assertSee('Import/Export')
             ->assertSee('Export district task definitions')
             ->assertSee('name, code, is_active, sort_order')
-            ->assertSee('first_name, last_name, email, display_name, title, is_disabled, is_district_admin, is_district_view')
+            ->assertSee('first_name, last_name, email, display_name, title, is_disabled, is_district_manager, is_district_view')
             ->assertSee('title, target_role, completion_mode, school_target_mode, anchor_due_date, recurrence')
             ->assertSee('email, role, school_code, is_active')
             ->assertSee('Do not include Entra object IDs');
@@ -55,7 +55,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_valid_schools_csv_creates_schools(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->post(route('admin.import.store'), [
@@ -83,7 +83,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_valid_users_csv_creates_users_matched_by_email(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $existing = User::factory()->create([
             'first_name' => 'Pat',
             'last_name' => 'Lee',
@@ -96,7 +96,7 @@ class AdminCsvImportTest extends TestCase
             ->post(route('admin.import.store'), [
                 'kind' => 'users',
                 'csv_file' => $this->csvFile(
-                    "first_name,last_name,email,display_name,is_disabled,is_district_admin\n".
+                    "first_name,last_name,email,display_name,is_disabled,is_district_manager\n".
                     "Pat,Lee,PAT.LEE@example.com,Patricia Lee,0,1\n".
                     "Sam,Ng,sam.ng@example.com,,0,0\n"
                 ),
@@ -110,7 +110,7 @@ class AdminCsvImportTest extends TestCase
         $this->assertSame('pat.lee@example.com', $existing->email);
         $this->assertSame('Patricia Lee', $existing->display_name);
         $this->assertSame('Assistant Principal', $existing->title);
-        $this->assertTrue($existing->is_district_admin);
+        $this->assertTrue($existing->is_district_manager);
         $this->assertTrue(Schema::hasColumn('dc_user', 'title'));
         $this->assertFalse(Schema::hasColumn('dc_user', 'entra_object_id'));
 
@@ -119,7 +119,7 @@ class AdminCsvImportTest extends TestCase
             'first_name' => 'Sam',
             'last_name' => 'Ng',
             'display_name' => 'Sam Ng',
-            'is_district_admin' => 0,
+            'is_district_manager' => 0,
         ]);
     }
 
@@ -127,7 +127,7 @@ class AdminCsvImportTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-03-01', 'America/New_York'));
 
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create(['name' => 'Harbor High', 'code' => 'HH']);
         $role = Role::factory()->create(['name' => 'Principal']);
 
@@ -156,7 +156,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_bad_school_row_is_skipped_and_reported(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $response = $this->actingAs($admin)
             ->post(route('admin.import.store'), [
@@ -184,7 +184,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_csv_with_entra_object_id_column_is_rejected(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->from(route('admin.import.index'))
@@ -202,7 +202,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_missing_required_header_is_rejected(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->from(route('admin.import.index'))
@@ -216,7 +216,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_valid_assignments_csv_creates_role_assignments_matched_by_email(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $user = User::factory()->create([
             'email' => 'pat.lee@example.com',
             'first_name' => 'Pat',
@@ -255,7 +255,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_bad_assignment_row_is_skipped_and_reported(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $user = User::factory()->create(['email' => 'pat.lee@example.com']);
         $role = Role::factory()->create(['name' => 'Principal', 'scope' => 'school']);
         $school = School::factory()->create(['code' => 'HH']);
@@ -291,7 +291,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_add_district_task_screen_hides_school_picker_for_all_schools(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         School::factory()->create(['name' => 'Harbor High', 'code' => 'HH']);
         Role::factory()->create(['name' => 'Principal']);
 
@@ -299,7 +299,7 @@ class AdminCsvImportTest extends TestCase
             ->get(route('admin.tasks.create'))
             ->assertOk()
             ->assertSee('Add district task')
-            ->assertSee('Import district tasks from CSV')
+            ->assertDontSee('Import district tasks from CSV')
             ->assertSee('id="school-picker"', false)
             ->assertSee('data-school-picker', false)
             ->assertSee('hidden', false)
@@ -309,7 +309,7 @@ class AdminCsvImportTest extends TestCase
 
     public function test_admin_can_download_csv_templates(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $response = $this->actingAs($admin)
             ->get(route('admin.import.template', 'users'));
@@ -319,14 +319,14 @@ class AdminCsvImportTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
         $this->assertStringContainsString(
-            'first_name,last_name,email,display_name,title,is_disabled,is_district_admin,is_district_view',
+            'first_name,last_name,email,display_name,title,is_disabled,is_district_manager,is_district_view',
             $response->streamedContent(),
         );
     }
 
     public function test_users_csv_title_column_updates_title_and_blank_clears_it(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $existing = User::factory()->create([
             'email' => 'pat.lee@example.com',
             'first_name' => 'Pat',

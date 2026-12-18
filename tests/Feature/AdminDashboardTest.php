@@ -24,7 +24,7 @@ class AdminDashboardTest extends TestCase
 
     public function test_non_admin_is_forbidden_from_admin_routes(): void
     {
-        $user = User::factory()->create(['is_district_admin' => false]);
+        $user = User::factory()->create(['is_district_manager' => false]);
 
         $this->actingAs($user)
             ->get(route('admin.dashboard'))
@@ -55,7 +55,7 @@ class AdminDashboardTest extends TestCase
         $greenSchool = School::factory()->create(['name' => 'Green School', 'sort_order' => 1]);
         $redSchool = School::factory()->create(['name' => 'Red School', 'sort_order' => 2]);
         $role = Role::factory()->create();
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $soon = app(TaskDefinitionService::class)->create([
             'title' => 'Soon task',
@@ -107,7 +107,7 @@ class AdminDashboardTest extends TestCase
     public function test_admin_crud_smoke_for_school_user_role_assignment_and_task(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-03-01', 'America/New_York'));
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->post(route('admin.schools.store'), [
@@ -139,7 +139,7 @@ class AdminDashboardTest extends TestCase
                 'first_name' => 'Pat',
                 'last_name' => 'Lee',
                 'email' => 'pat.lee@example.com',
-                'is_district_admin' => '0',
+                'is_district_manager' => '0',
             ])
             ->assertRedirect();
 
@@ -199,7 +199,7 @@ class AdminDashboardTest extends TestCase
 
         $school = School::factory()->create(['name' => 'Print School']);
         $role = Role::factory()->create();
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $pending = app(TaskDefinitionService::class)->create([
             'title' => 'Future packet',
@@ -257,7 +257,7 @@ class AdminDashboardTest extends TestCase
     public function test_branding_logo_upload(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $file = UploadedFile::fake()->image('district-logo.png', 120, 40);
 
@@ -275,7 +275,7 @@ class AdminDashboardTest extends TestCase
 
     public function test_assignment_requires_school_for_school_scoped_role(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $user = User::factory()->create();
         $role = Role::factory()->create(['scope' => 'school']);
 

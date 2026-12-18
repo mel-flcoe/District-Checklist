@@ -189,8 +189,8 @@ class TaskDefinitionService
             throw ValidationException::withMessages(['origin' => 'Origin must be district or school.']);
         }
 
-        if ($origin === 'district' && ! $actor->is_district_admin) {
-            throw ValidationException::withMessages(['origin' => 'Only District Admins may create district-origin tasks.']);
+        if ($origin === 'district' && ! $actor->is_district_manager) {
+            throw ValidationException::withMessages(['origin' => 'Only District Managers may create district-origin tasks.']);
         }
 
         $schoolId = isset($data['created_at_school_id']) ? (int) $data['created_at_school_id'] : null;

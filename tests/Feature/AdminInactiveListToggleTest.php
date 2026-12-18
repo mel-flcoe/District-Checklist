@@ -16,7 +16,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_users_index_hides_disabled_users_by_default(): void
     {
-        $admin = User::factory()->districtAdmin()->create([
+        $admin = User::factory()->districtManager()->create([
             'first_name' => 'Active',
             'last_name' => 'Admin',
             'display_name' => 'Active Admin',
@@ -38,7 +38,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_users_index_hides_disabled_users_when_toggle_is_off(): void
     {
-        $admin = User::factory()->districtAdmin()->create([
+        $admin = User::factory()->districtManager()->create([
             'first_name' => 'Active',
             'last_name' => 'Admin',
             'display_name' => 'Active Admin',
@@ -60,7 +60,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_users_index_shows_disabled_users_when_toggle_is_on(): void
     {
-        $admin = User::factory()->districtAdmin()->create([
+        $admin = User::factory()->districtManager()->create([
             'first_name' => 'Active',
             'last_name' => 'Admin',
             'display_name' => 'Active Admin',
@@ -82,7 +82,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_schools_index_hides_inactive_schools_by_default(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         School::factory()->create(['name' => 'Harbor High']);
         School::factory()->inactive()->create(['name' => 'Closed Campus']);
 
@@ -96,7 +96,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_schools_index_hides_inactive_schools_when_toggle_is_off(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         School::factory()->create(['name' => 'Harbor High']);
         School::factory()->inactive()->create(['name' => 'Closed Campus']);
 
@@ -109,7 +109,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_schools_index_shows_inactive_schools_when_toggle_is_on(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         School::factory()->create(['name' => 'Harbor High']);
         School::factory()->inactive()->create(['name' => 'Closed Campus']);
 
@@ -122,7 +122,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_assignments_index_hides_inactive_assignments_by_default(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $this->createAssignments();
 
         $this->actingAs($admin)
@@ -135,7 +135,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_assignments_index_hides_inactive_assignments_when_toggle_is_off(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $this->createAssignments();
 
         $this->actingAs($admin)
@@ -147,7 +147,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_assignments_index_shows_inactive_assignments_when_toggle_is_on(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $this->createAssignments();
 
         $this->actingAs($admin)
@@ -159,7 +159,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_tasks_index_hides_inactive_tasks_by_default(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $this->createTaskDefinitions();
 
         $this->actingAs($admin)
@@ -172,7 +172,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_tasks_index_hides_inactive_tasks_when_toggle_is_off(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $this->createTaskDefinitions();
 
         $this->actingAs($admin)
@@ -184,7 +184,7 @@ class AdminInactiveListToggleTest extends TestCase
 
     public function test_tasks_index_shows_inactive_tasks_when_toggle_is_on(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $this->createTaskDefinitions();
 
         $this->actingAs($admin)

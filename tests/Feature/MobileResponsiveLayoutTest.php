@@ -56,7 +56,7 @@ class MobileResponsiveLayoutTest extends TestCase
             'school_ids' => [$school->id],
             'anchor_due_date' => '2026-03-20',
             'recurrence' => 'none',
-        ], User::factory()->districtAdmin()->create());
+        ], User::factory()->districtManager()->create());
 
         $html = $this->actingAs($user)
             ->get(route('school.my-tasks'))
@@ -94,7 +94,7 @@ class MobileResponsiveLayoutTest extends TestCase
             'school_ids' => [$school->id],
             'anchor_due_date' => '2026-03-12',
             'recurrence' => 'none',
-        ], User::factory()->districtAdmin()->create());
+        ], User::factory()->districtManager()->create());
 
         $task = $definition->instances()->with(['targetRole', 'school'])->firstOrFail();
 

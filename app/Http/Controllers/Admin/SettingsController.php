@@ -28,6 +28,8 @@ class SettingsController extends Controller
             'logoUrl' => $branding->logoUrl(),
             'faviconPath' => $branding->faviconPath(),
             'faviconUrl' => $branding->faviconUrl(),
+            'applicationName' => $branding->applicationName(),
+            'schoolDistrictTerm' => $branding->schoolDistrictTerm(),
             'organizationName' => $digest->organizationName(),
             'introHtml' => $digest->introHtml(),
             'sendTime' => $digest->sendTime(),
@@ -40,6 +42,8 @@ class SettingsController extends Controller
     public function update(Request $request, Branding $branding, DigestSettings $digest): RedirectResponse
     {
         $validated = $request->validate([
+            'application_name' => ['required', 'string', 'max:200'],
+            'school_district_term' => ['required', 'string', 'max:100'],
             'organization_name' => ['required', 'string', 'max:200'],
             'digest_intro_html' => ['nullable', 'string', 'max:20000'],
             'digest_send_time' => ['required', 'date_format:H:i'],
@@ -54,6 +58,8 @@ class SettingsController extends Controller
             ],
         ]);
 
+        $branding->persistApplicationName($validated['application_name']);
+        $branding->persistSchoolDistrictTerm($validated['school_district_term']);
         $digest->persistOrganizationName($validated['organization_name']);
         $digest->persistIntroHtml($validated['digest_intro_html'] ?? '');
         $digest->persistSchedule($validated['digest_send_time'], $validated['digest_timezone']);

@@ -36,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('admin.*', function ($view): void {
             $user = auth()->user();
             $view->with('canEditAdmin', $user?->canEditDistrictAdmin() ?? false);
+            $view->with('canAssignDistrictAdmin', $user?->canAssignDistrictAdmin() ?? false);
         });
     }
 }

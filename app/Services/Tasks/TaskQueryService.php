@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Notifications\DigestEligibility;
 use App\Services\SafeHtml;
 use App\Support\DateDisplay;
+use App\Support\TaskDescriptionTeaser;
 use App\Support\TaskWeblinks;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -34,7 +35,7 @@ class TaskQueryService
         }
 
         $assignments = $this->auth->activeAssignments($user);
-        if ($assignments->isEmpty() && ! $user->is_district_admin) {
+        if ($assignments->isEmpty() && ! $user->is_district_manager) {
             return collect();
         }
 
@@ -183,6 +184,7 @@ class TaskQueryService
             'id' => $instance->id,
             'title' => $instance->title_snapshot,
             'description_html' => $descriptionHtml,
+            'description_teaser' => TaskDescriptionTeaser::fromHtml($descriptionHtml),
             'weblinks' => TaskWeblinks::forDisplay($definition),
             'due_date' => DateDisplay::format($instance->due_date),
             'period_key' => $instance->period_key,

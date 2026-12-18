@@ -236,6 +236,33 @@ class DailyHtmlDigestTest extends TestCase
         $this->assertStringContainsString('color:#c62828', $html);
     }
 
+    public function test_digest_html_includes_twenty_word_description_teaser(): void
+    {
+        $words = [];
+        for ($i = 1; $i <= 25; $i++) {
+            $words[] = 'word'.$i;
+        }
+
+        $task = $this->openInstance('Teaser task', '2026-03-12', $this->school);
+        $task->definition->update([
+            'description' => '<p>'.implode(' ', $words).'</p>',
+        ]);
+        $task->load(['definition', 'targetRole']);
+
+        $html = (new ReminderDigestMail(
+            $this->user,
+            [$task],
+            [],
+            '2026-03-10',
+            false,
+        ))->render();
+
+        $expectedTeaser = implode(' ', array_slice($words, 0, 20)).'...';
+        $this->assertStringContainsString($expectedTeaser, $html);
+        $this->assertStringNotContainsString('word21', $html);
+        $this->assertStringNotContainsString('<p>'.implode(' ', $words).'</p>', $html);
+    }
+
     public function test_school_status_section_included_when_viewer_and_other_role_has_tasks(): void
     {
         $viewerRole = Role::factory()->schoolViewer()->create(['name' => 'Status Watcher']);
@@ -274,10 +301,12 @@ class DailyHtmlDigestTest extends TestCase
 
     public function test_settings_save_persists_organization_name(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->put(route('admin.settings.update'), [
+                'application_name' => 'District Checklist',
+                'school_district_term' => 'School district',
                 'organization_name' => 'Lake County Schools',
                 'digest_intro_html' => '<p>Custom intro</p>',
                 'digest_send_time' => '08:30',
@@ -301,6 +330,8 @@ class DailyHtmlDigestTest extends TestCase
 
         $this->actingAs($viewer)
             ->put(route('admin.settings.update'), [
+                'application_name' => 'Hacked',
+                'school_district_term' => 'School district',
                 'organization_name' => 'Hacked',
                 'digest_send_time' => '09:00',
                 'materialize_time' => '05:15',
@@ -337,7 +368,7 @@ class DailyHtmlDigestTest extends TestCase
 
     public function test_preview_scenarios_show_school_code_subjects_and_formatted_heading(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.settings.digest-preview', ['scenario' => 'upcoming']))
@@ -380,6 +411,27 @@ class DailyHtmlDigestTest extends TestCase
             ->get(route('school.my-tasks'))
             ->assertOk()
             ->assertSee('Mar 05, 2026', false);
+    }
+
+    public function test_my_tasks_shows_twenty_word_description_teaser(): void
+    {
+        $words = [];
+        for ($i = 1; $i <= 25; $i++) {
+            $words[] = 'alpha'.$i;
+        }
+
+        $task = $this->openInstance('List teaser', '2026-03-12', $this->school);
+        $task->definition->update([
+            'description' => '<p><strong>'.implode(' ', $words).'</strong></p>',
+        ]);
+
+        $expectedTeaser = implode(' ', array_slice($words, 0, 20)).'...';
+
+        $this->actingAs($this->user)
+            ->get(route('school.my-tasks'))
+            ->assertOk()
+            ->assertSee($expectedTeaser, false)
+            ->assertDontSee('alpha21', false);
     }
 
     private function openInstance(

@@ -13,7 +13,7 @@ class SchoolNameOrderTest extends TestCase
 
     public function test_schools_are_ordered_by_name_and_ignore_sort_order(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         School::factory()->create(['name' => 'Zulu High', 'sort_order' => 1]);
         School::factory()->create(['name' => 'Alpha High', 'sort_order' => 9]);
 
@@ -43,7 +43,7 @@ class SchoolNameOrderTest extends TestCase
 
     public function test_school_form_has_no_sort_order_control(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.schools.create'))
