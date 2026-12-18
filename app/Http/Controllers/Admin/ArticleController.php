@@ -54,7 +54,7 @@ class ArticleController extends Controller
             'audience_role_id' => isset($validated['audience_role_id'])
                 ? (int) $validated['audience_role_id']
                 : null,
-            'is_published' => $request->boolean('is_published'),
+            'is_published' => $request->boolean('is_published') || $request->boolean('publish'),
             'thumbnail_path' => $validated['thumbnail_path'] ?? null,
             'clean_paste' => true,
         ], $request->user());
@@ -100,7 +100,7 @@ class ArticleController extends Controller
             'audience_role_id' => isset($validated['audience_role_id'])
                 ? (int) $validated['audience_role_id']
                 : null,
-            'is_published' => $request->boolean('is_published'),
+            'is_published' => $request->boolean('is_published') || $request->boolean('publish'),
             'thumbnail_path' => $thumbnailPath,
             'clean_paste' => true,
         ], $request->user());
