@@ -47,10 +47,11 @@
                         <div class="dc-home-item-actions">
                             <a class="dc-btn secondary" href="{{ route('school.tasks.show', $task['id']) }}">Open</a>
                             @if ($task['can_complete'])
-                                <form method="post" action="{{ route('school.tasks.complete', $task['id']) }}">
-                                    @csrf
-                                    <button class="dc-btn" type="submit">Complete</button>
-                                </form>
+                                @include('partials.task-confirm-form', [
+                                    'action' => route('school.tasks.complete', $task['id']),
+                                    'buttonLabel' => 'Complete',
+                                    'confirmMessage' => 'Mark “'.$task['title'].'” complete?',
+                                ])
                             @endif
                         </div>
                     </div>

@@ -138,28 +138,200 @@
                 <button class="dc-btn" type="submit">Save</button>
             @endif
             <a class="dc-btn secondary" href="{{ route('admin.tasks.index') }}">Cancel</a>
+            @if ($mode === 'edit' && $canEditAdmin)
+                <button class="dc-btn secondary" type="button" id="dc-clear-instances-open">
+                    Delete / clear instances
+                </button>
+            @endif
         </div>
     </form>
+
+    @if ($mode === 'edit' && $canEditAdmin)
+        <dialog id="dc-clear-instances-dialog" class="dc-dialog">
+            <form method="post" action="{{ route('admin.tasks.instances.clear', $definition) }}" id="dc-clear-instances-form">
+                @csrf
+                <h2 style="margin:0 0 0.5rem;font-size:1.25rem;">Clear task instances</h2>
+                <p class="muted" style="margin:0 0 1rem;">
+                    Clears instances of <strong>{{ $definition->title }}</strong>
+                    ({{ ($instanceCounts['open'] ?? 0) }} open,
+                    {{ ($instanceCounts['completed'] ?? 0) }} completed).
+                    Does not delete the task definition.
+                </p>
+
+                <div data-clear-step="1">
+                    <label for="school_scope">Schools</label>
+                    <select id="school_scope" name="school_scope" required>
+                        <option value="all" @selected(old('school_scope', 'all') === 'all')>All schools</option>
+                        <option value="selected" @selected(old('school_scope') === 'selected')>Selected schools</option>
+                    </select>
+
+                    <fieldset
+                        id="clear-school-picker"
+                        style="border:none;padding:0;margin:0.75rem 0 0;"
+                        @if (old('school_scope', 'all') !== 'selected') hidden @endif
+                    >
+                        <legend style="font-weight:600;margin-bottom:0.25rem;text-align:left;">Schools with instances</legend>
+                        <div class="school-checks">
+                            @forelse (($instanceSchools ?? collect()) as $school)
+                                <div class="check-row">
+                                    <input
+                                        id="clear_school_{{ $school->id }}"
+                                        name="school_ids[]"
+                                        type="checkbox"
+                                        value="{{ $school->id }}"
+                                        @checked(in_array((int) $school->id, array_map('intval', old('school_ids', [])), true))
+                                    >
+                                    <label for="clear_school_{{ $school->id }}">{{ $school->name }}</label>
+                                </div>
+                            @empty
+                                <p class="muted">No school instances yet.</p>
+                            @endforelse
+                        </div>
+                    </fieldset>
+
+                    <label for="instance_status_scope" style="margin-top:0.75rem;">Instance status</label>
+                    <select id="instance_status_scope" name="instance_status_scope" required>
+                        <option value="open" @selected(old('instance_status_scope') === 'open')>Open only</option>
+                        <option value="completed" @selected(old('instance_status_scope') === 'completed')>Completed only</option>
+                        <option value="both" @selected(old('instance_status_scope', 'both') === 'both')>Open and completed</option>
+                    </select>
+
+                    <label for="delete_mode" style="margin-top:0.75rem;">Delete mode</label>
+                    <select id="delete_mode" name="delete_mode" required>
+                        <option value="soft" @selected(old('delete_mode', 'soft') === 'soft')>Soft delete (cancel; keep audit trail)</option>
+                        <option value="hard" @selected(old('delete_mode') === 'hard')>Hard delete (remove rows)</option>
+                    </select>
+
+                    <div class="actions" style="margin-top:1rem;">
+                        <button class="dc-btn" type="button" id="dc-clear-instances-next">Continue</button>
+                        <button class="dc-btn secondary" type="button" data-clear-close>Cancel</button>
+                    </div>
+                </div>
+
+                <div data-clear-step="2" hidden>
+                    <p id="dc-clear-summary" style="margin:0 0 0.75rem;line-height:1.5;"></p>
+                    <label for="confirm_title">Type the task title to confirm</label>
+                    <input id="confirm_title" name="confirm_title" type="text" value="{{ old('confirm_title') }}" autocomplete="off" required>
+                    <input type="hidden" name="confirmed" value="1">
+                    <div class="actions" style="margin-top:1rem;">
+                        <button class="dc-btn" type="submit">Confirm clear</button>
+                        <button class="dc-btn secondary" type="button" id="dc-clear-instances-back">Back</button>
+                        <button class="dc-btn secondary" type="button" data-clear-close>Cancel</button>
+                    </div>
+                </div>
+            </form>
+        </dialog>
+
+        @push('head')
+            <style>
+                .dc-dialog {
+                    border: 1px solid var(--dc-border);
+                    border-radius: 10px;
+                    padding: 1.1rem 1.25rem 1.25rem;
+                    max-width: min(32rem, calc(100vw - 2rem));
+                    width: 100%;
+                    background: #fff;
+                    color: inherit;
+                }
+                .dc-dialog::backdrop {
+                    background: rgba(15, 23, 42, 0.45);
+                }
+            </style>
+        @endpush
+    @endif
 
     <script>
         (function () {
             const mode = document.getElementById('school_target_mode');
             const picker = document.getElementById('school-picker');
-            if (!mode || !picker) {
+            if (mode && picker) {
+                const syncPicker = function () {
+                    const selected = mode.value === 'selected_schools';
+                    picker.hidden = !selected;
+                    picker.style.display = selected ? '' : 'none';
+                    picker.querySelectorAll('input[type="checkbox"]').forEach(function (input) {
+                        input.disabled = !selected;
+                    });
+                };
+
+                mode.addEventListener('change', syncPicker);
+                syncPicker();
+            }
+
+            const dialog = document.getElementById('dc-clear-instances-dialog');
+            if (!dialog) {
                 return;
             }
 
-            const syncPicker = function () {
-                const selected = mode.value === 'selected_schools';
-                picker.hidden = !selected;
-                picker.style.display = selected ? '' : 'none';
-                picker.querySelectorAll('input[type="checkbox"]').forEach(function (input) {
-                    input.disabled = !selected;
-                });
+            const openBtn = document.getElementById('dc-clear-instances-open');
+            const schoolScope = document.getElementById('school_scope');
+            const clearPicker = document.getElementById('clear-school-picker');
+            const step1 = dialog.querySelector('[data-clear-step="1"]');
+            const step2 = dialog.querySelector('[data-clear-step="2"]');
+            const summary = document.getElementById('dc-clear-summary');
+            const taskTitle = @js($definition->title);
+
+            const showStep = function (step) {
+                step1.hidden = step !== 1;
+                step2.hidden = step !== 2;
             };
 
-            mode.addEventListener('change', syncPicker);
-            syncPicker();
+            const syncClearSchools = function () {
+                const selected = schoolScope.value === 'selected';
+                clearPicker.hidden = !selected;
+            };
+
+            schoolScope.addEventListener('change', syncClearSchools);
+            syncClearSchools();
+
+            openBtn?.addEventListener('click', function () {
+                showStep(1);
+                dialog.showModal();
+            });
+
+            dialog.querySelectorAll('[data-clear-close]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    dialog.close();
+                });
+            });
+
+            document.getElementById('dc-clear-instances-back')?.addEventListener('click', function () {
+                showStep(1);
+            });
+
+            document.getElementById('dc-clear-instances-next')?.addEventListener('click', function () {
+                if (schoolScope.value === 'selected') {
+                    const checked = clearPicker.querySelectorAll('input[type="checkbox"]:checked');
+                    if (!checked.length) {
+                        alert('Select at least one school.');
+                        return;
+                    }
+                }
+
+                const statusLabel = {
+                    open: 'open instances only',
+                    completed: 'completed instances only',
+                    both: 'open and completed instances',
+                }[document.getElementById('instance_status_scope').value] || 'matching instances';
+
+                const modeLabel = document.getElementById('delete_mode').value === 'hard'
+                    ? 'Hard delete (rows removed)'
+                    : 'Soft delete (cancelled; audit trail kept)';
+
+                const schoolLabel = schoolScope.value === 'all'
+                    ? 'all schools'
+                    : (clearPicker.querySelectorAll('input[type="checkbox"]:checked').length + ' selected school(s)');
+
+                summary.innerHTML = 'You are about to clear <strong>' + statusLabel + '</strong> for <strong>'
+                    + schoolLabel + '</strong> on task <strong>' + taskTitle + '</strong>.<br><br>'
+                    + modeLabel + '.';
+                showStep(2);
+            });
+
+            @if ($errors->has('confirm_title') || $errors->has('school_ids') || $errors->has('delete_mode'))
+                showStep(2);
+                dialog.showModal();
+            @endif
         })();
     </script>
 

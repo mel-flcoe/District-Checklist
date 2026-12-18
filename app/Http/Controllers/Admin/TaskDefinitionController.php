@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\School;
 use App\Models\TaskDefinition;
+use App\Models\TaskInstance;
 use App\Services\Branding;
 use App\Services\Tasks\TaskDefinitionService;
+use App\Services\Tasks\TaskInstanceClearService;
 use App\Support\HttpsUrl;
 use App\Support\ManagedSchoolFilter;
 use App\Support\ShowInactive;
@@ -94,6 +96,17 @@ class TaskDefinitionController extends Controller
         $task->load('schools');
         $managedOnly = ManagedSchoolFilter::fromRequest($request, $request->user());
         $selectedSchoolIds = $task->schools->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $instanceSchools = School::query()
+            ->whereIn(
+                'id',
+                TaskInstance::query()
+                    ->where('task_definition_id', $task->id)
+                    ->whereNotNull('school_id')
+                    ->distinct()
+                    ->pluck('school_id'),
+            )
+            ->orderedByName()
+            ->get();
 
         return view('admin.tasks.form', [
             'branding' => $branding,
@@ -105,7 +118,72 @@ class TaskDefinitionController extends Controller
             'managedOnly' => $managedOnly,
             'canFilterManagedSchools' => $request->user()?->managesSchools() ?? false,
             'managedSchoolIds' => $request->user()?->managedSchools()->pluck('id')->map(fn ($id) => (int) $id)->all() ?? [],
+            'instanceSchools' => $instanceSchools,
+            'instanceCounts' => [
+                'open' => TaskInstance::query()
+                    ->where('task_definition_id', $task->id)
+                    ->where('instance_status', 'open')
+                    ->count(),
+                'completed' => TaskInstance::query()
+                    ->where('task_definition_id', $task->id)
+                    ->where('instance_status', 'completed')
+                    ->count(),
+            ],
         ]);
+    }
+
+    public function clearInstances(
+        Request $request,
+        TaskDefinition $task,
+        TaskInstanceClearService $clearService,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'school_scope' => ['required', 'in:all,selected'],
+            'school_ids' => ['nullable', 'array'],
+            'school_ids.*' => ['integer', 'exists:dc_school,id'],
+            'instance_status_scope' => ['required', 'in:open,completed,both'],
+            'delete_mode' => ['required', 'in:soft,hard'],
+            'confirm_title' => ['required', 'string'],
+            'confirmed' => ['accepted'],
+        ]);
+
+        if (trim($validated['confirm_title']) !== $task->title) {
+            return redirect()
+                ->back()
+                ->withErrors(['confirm_title' => 'Type the exact task title to confirm.'])
+                ->withInput();
+        }
+
+        $statuses = match ($validated['instance_status_scope']) {
+            'open' => ['open'],
+            'completed' => ['completed'],
+            default => ['open', 'completed'],
+        };
+
+        $schoolIds = $validated['school_scope'] === 'all'
+            ? null
+            : array_map('intval', $validated['school_ids'] ?? []);
+
+        if ($validated['school_scope'] === 'selected' && $schoolIds === []) {
+            return redirect()
+                ->back()
+                ->withErrors(['school_ids' => 'Select at least one school.'])
+                ->withInput();
+        }
+
+        $result = $clearService->clear(
+            $task,
+            $request->user(),
+            $validated['delete_mode'],
+            $statuses,
+            $schoolIds,
+        );
+
+        $verb = $result['mode'] === 'hard' ? 'Hard-deleted' : 'Soft-cleared';
+
+        return redirect()
+            ->route('admin.tasks.edit', $task)
+            ->with('status', "{$verb} {$result['affected']} task instance(s).");
     }
 
     public function update(

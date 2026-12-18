@@ -96,6 +96,81 @@ class TaskQueryService
     }
 
     /**
+     * Completed work the user can see on My tasks / history (and reopen when allowed).
+     *
+     * @return Collection<int, TaskInstance>
+     */
+    public function myCompletedTasks(User $user): Collection
+    {
+        if ($user->is_disabled) {
+            return collect();
+        }
+
+        $assignments = $this->auth->activeAssignments($user);
+        if ($assignments->isEmpty() && ! $user->is_district_manager) {
+            return collect();
+        }
+
+        $roleSchoolPairs = [];
+        $districtRoleIds = [];
+
+        foreach ($assignments as $assignment) {
+            $role = $assignment->role;
+            if (! $role || ! $role->can_complete_own) {
+                continue;
+            }
+
+            if ($role->scope === 'district') {
+                $districtRoleIds[] = (int) $role->id;
+            } elseif ($assignment->school_id !== null) {
+                $roleSchoolPairs[] = [
+                    'role_id' => (int) $role->id,
+                    'school_id' => (int) $assignment->school_id,
+                ];
+            }
+        }
+
+        if ($roleSchoolPairs === [] && $districtRoleIds === [] && ! $user->is_district_manager) {
+            return collect();
+        }
+
+        $query = TaskInstance::query()
+            ->with(['school', 'targetRole', 'completions', 'definition'])
+            ->whereIn('instance_status', ['open', 'completed'])
+            ->orderByDesc('completed_on')
+            ->orderByDesc('id');
+
+        if (! $user->is_district_manager) {
+            $query->where(function ($q) use ($roleSchoolPairs, $districtRoleIds): void {
+                foreach ($roleSchoolPairs as $pair) {
+                    $q->orWhere(function ($inner) use ($pair): void {
+                        $inner->where('target_role_id', $pair['role_id'])
+                            ->where('school_id', $pair['school_id']);
+                    });
+                }
+
+                if ($districtRoleIds !== []) {
+                    $q->orWhereIn('target_role_id', array_unique($districtRoleIds));
+                }
+            });
+        }
+
+        return $query->get()->filter(function (TaskInstance $instance) use ($user) {
+            if ($instance->completion_mode === 'school') {
+                return $instance->instance_status === 'completed'
+                    && ($user->is_district_manager
+                        || $this->auth->hasMatchingTargetAssignment($user, $instance, requireCompleteOwn: true));
+            }
+
+            $progress = $this->completions->individualProgress($instance, $user);
+
+            return $progress['done_for_user']
+                || ($user->is_district_manager && $instance->completions->isNotEmpty()
+                    && ($instance->instance_status === 'completed' || $progress['completed'] > 0));
+        })->values();
+    }
+
+    /**
      * All instances for schools the user may view (status board).
      *
      * @return Collection<int, TaskInstance>
@@ -196,6 +271,7 @@ class TaskQueryService
             'is_due_soon' => $display === TaskDisplayStatus::DUE_SOON,
             'can_complete' => $this->auth->canCompleteInstance($user, $instance)
                 && ($progress === null || ! $progress['done_for_user']),
+            'can_reopen' => $this->auth->canReopenInstance($user, $instance),
             'can_edit' => $this->auth->canMutateInstance($user, $instance),
             'progress' => $progress,
             'school' => $instance->school ? [

@@ -21,12 +21,15 @@ class MyTasksController extends Controller
         UserAuthorization $auth,
     ): View {
         $user = auth()->user();
-        $rows = $tasks->myCompletableTasks($user)
+        $open = $tasks->myCompletableTasks($user)
+            ->map(fn (TaskInstance $instance) => $tasks->serializeForUser($instance, $user));
+        $completed = $tasks->myCompletedTasks($user)
             ->map(fn (TaskInstance $instance) => $tasks->serializeForUser($instance, $user));
 
         return view('school.my-tasks', [
             'branding' => $branding,
-            'tasks' => $rows,
+            'tasks' => $open,
+            'completedTasks' => $completed,
             'capabilities' => $auth->capabilities($user),
         ]);
     }
@@ -59,6 +62,7 @@ class MyTasksController extends Controller
     ): RedirectResponse {
         $request->validate([
             'notes' => ['nullable', 'string', 'max:2000'],
+            'confirmed' => ['accepted'],
         ]);
 
         $completions->complete($taskInstance, $request->user(), $request->input('notes'));
@@ -66,5 +70,21 @@ class MyTasksController extends Controller
         return redirect()
             ->back(fallback: route('school.my-tasks'))
             ->with('status', 'Task marked complete.');
+    }
+
+    public function reopen(
+        Request $request,
+        TaskInstance $taskInstance,
+        TaskCompletionService $completions,
+    ): RedirectResponse {
+        $request->validate([
+            'confirmed' => ['accepted'],
+        ]);
+
+        $completions->reopen($taskInstance, $request->user());
+
+        return redirect()
+            ->back(fallback: route('school.my-tasks'))
+            ->with('status', 'Task marked not completed.');
     }
 }

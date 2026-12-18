@@ -58,6 +58,52 @@ class TaskCompletionService
     }
 
     /**
+     * Remove completion(s) so the instance returns to the open queue.
+     * School mode clears the school completion; individual clears the actor's row
+     * (district managers without their own row clear all individual completions).
+     */
+    public function reopen(TaskInstance $instance, User $actor): TaskInstance
+    {
+        if ($instance->instance_status === 'cancelled') {
+            throw ValidationException::withMessages(['task' => 'This task was cancelled.']);
+        }
+
+        return DB::transaction(function () use ($instance, $actor) {
+            $locked = TaskInstance::query()
+                ->with('completions')
+                ->whereKey($instance->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $this->auth->canReopenInstance($actor, $locked)) {
+                throw ValidationException::withMessages(['task' => 'You are not allowed to reopen this task.']);
+            }
+
+            if ($locked->completion_mode === 'school') {
+                TaskCompletion::query()
+                    ->where('task_instance_id', $locked->id)
+                    ->whereNull('assignee_id')
+                    ->delete();
+            } elseif ($actor->is_district_manager
+                && ! $locked->completions->contains(
+                    fn (TaskCompletion $completion) => (int) $completion->assignee_id === (int) $actor->id
+                )) {
+                TaskCompletion::query()
+                    ->where('task_instance_id', $locked->id)
+                    ->whereNotNull('assignee_id')
+                    ->delete();
+            } else {
+                TaskCompletion::query()
+                    ->where('task_instance_id', $locked->id)
+                    ->where('assignee_id', $actor->id)
+                    ->delete();
+            }
+
+            return $this->recalculateStatus($locked);
+        });
+    }
+
+    /**
      * Active users assigned the target role for this instance (individual mode).
      *
      * @return Collection<int, User>
