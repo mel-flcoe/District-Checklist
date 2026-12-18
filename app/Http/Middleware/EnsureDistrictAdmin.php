@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * District Admin gate: requires an authenticated user with is_district_admin = 1.
+ * District Manager gate: requires an authenticated user with is_district_manager = 1.
  */
 class EnsureDistrictAdmin
 {
@@ -16,8 +16,8 @@ class EnsureDistrictAdmin
     {
         $user = $request->user();
 
-        if (! $user || $user->is_disabled || ! $user->is_district_admin) {
-            throw new HttpException(403, 'District Admin access required.');
+        if (! $user || $user->is_disabled || ! $user->is_district_manager) {
+            throw new HttpException(403, 'District Manager access required.');
         }
 
         return $next($request);

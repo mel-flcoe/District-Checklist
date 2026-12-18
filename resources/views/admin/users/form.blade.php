@@ -36,12 +36,22 @@
         <p class="muted" style="margin-top:0.35rem;">Names and title are updated from Entra ID on sign-in when Microsoft returns a different value.</p>
 
         @include('admin.partials.toggle', [
-            'id' => 'is_district_admin',
-            'name' => 'is_district_admin',
-            'label' => 'District Admin (app-managed)',
-            'checked' => old('is_district_admin', $user->is_district_admin),
+            'id' => 'is_district_manager',
+            'name' => 'is_district_manager',
+            'label' => 'District Manager (app-managed)',
+            'checked' => old('is_district_manager', $user->is_district_manager),
             'disabled' => ! $canEditAdmin,
         ])
+
+        @if ($canAssignDistrictAdmin)
+            @include('admin.partials.toggle', [
+                'id' => 'is_district_admin',
+                'name' => 'is_district_admin',
+                'label' => 'District Admin (elevated, app-managed)',
+                'checked' => old('is_district_admin', $user->is_district_admin),
+                'disabled' => ! $canEditAdmin,
+            ])
+        @endif
 
         @include('admin.partials.toggle', [
             'id' => 'is_district_view',

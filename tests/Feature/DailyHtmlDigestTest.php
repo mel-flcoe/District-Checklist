@@ -274,10 +274,12 @@ class DailyHtmlDigestTest extends TestCase
 
     public function test_settings_save_persists_organization_name(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->put(route('admin.settings.update'), [
+                'application_name' => 'District Checklist',
+                'school_district_term' => 'School district',
                 'organization_name' => 'Lake County Schools',
                 'digest_intro_html' => '<p>Custom intro</p>',
                 'digest_send_time' => '08:30',
@@ -301,6 +303,8 @@ class DailyHtmlDigestTest extends TestCase
 
         $this->actingAs($viewer)
             ->put(route('admin.settings.update'), [
+                'application_name' => 'Hacked',
+                'school_district_term' => 'School district',
                 'organization_name' => 'Hacked',
                 'digest_send_time' => '09:00',
                 'materialize_time' => '05:15',
@@ -337,7 +341,7 @@ class DailyHtmlDigestTest extends TestCase
 
     public function test_preview_scenarios_show_school_code_subjects_and_formatted_heading(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.settings.digest-preview', ['scenario' => 'upcoming']))

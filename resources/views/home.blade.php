@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', $branding->organizationName())
+@section('title', $branding->applicationName())
 
 @section('content')
     <h1 style="margin-top:0;font-size:1.85rem;letter-spacing:-0.02em;">
-        School district task checklist
+        {{ $branding->schoolDistrictTerm() }} task checklist
     </h1>
     <p style="color:#5a6577;line-height:1.55;max-width:40rem;">
-        Sign in with your Microsoft 365 account. Authorization comes from District Checklist
-        roles and school assignments — not Entra groups. District Admin is managed in-app.
+        Sign in with your Microsoft 365 account. Authorization comes from {{ $branding->applicationName() }}
+        roles and school assignments — not Entra groups. District Manager and District Admin are managed in-app.
     </p>
 
     @auth
@@ -18,6 +18,9 @@
         @endif
         @if (auth()->user()->is_district_admin)
             <p style="color:#0b5f8a;font-weight:600;">District Admin privileges are active.</p>
+        @endif
+        @if (auth()->user()->is_district_manager)
+            <p style="color:#0b5f8a;font-weight:600;">District Manager privileges are active.</p>
         @elseif (auth()->user()->is_district_view)
             <p style="color:#0b5f8a;font-weight:600;">District View is active (read-only).</p>
         @endif

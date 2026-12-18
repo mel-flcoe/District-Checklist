@@ -10,30 +10,6 @@
     </h1>
     <p class="muted">Anchor due date must be in the future on create. Monthly/yearly recurrence uses a fixed calendar.</p>
 
-    @if ($mode === 'create')
-        <section style="margin:0 0 1.5rem;padding:1rem;border:1px solid var(--dc-border);border-radius:8px;background:rgba(255,255,255,0.7);max-width:40rem;">
-            <h2 style="font-size:1.05rem;margin:0 0 0.35rem;">Import district tasks from CSV</h2>
-            <p class="muted" style="margin-top:0;">
-                Required headers: title, target_role, completion_mode, school_target_mode, anchor_due_date, recurrence.
-                Optional weblinks: weblink1_name, weblink1_url, weblink2_name, weblink2_url (https:// only).
-                Valid rows are added; bad rows are skipped and listed on the import page.
-                <a class="dc-link" href="{{ route('admin.import.template', 'tasks') }}">Download district tasks template</a>
-            </p>
-            <form class="dc-form" method="post" action="{{ route('admin.import.store') }}" enctype="multipart/form-data">
-                @csrf
-                <input type="hidden" name="kind" value="tasks">
-                <label for="task_csv_file">CSV file</label>
-                <input id="task_csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" required @disabled(! $canEditAdmin)>
-                <div class="actions">
-                    @if ($canEditAdmin)
-                        <button class="dc-btn" type="submit">Import district tasks</button>
-                    @endif
-                    <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Open Import/Export</a>
-                </div>
-            </form>
-        </section>
-    @endif
-
     @if ($errors->any())
         <ul class="error-list">
             @foreach ($errors->all() as $error)

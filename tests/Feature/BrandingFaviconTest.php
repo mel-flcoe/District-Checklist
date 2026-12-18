@@ -19,7 +19,7 @@ class BrandingFaviconTest extends TestCase
     public function test_admin_can_upload_favicon_served_like_the_logo(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $file = UploadedFile::fake()->image('district-favicon.png', 32, 32);
 
         $this->actingAs($admin)
@@ -59,7 +59,7 @@ class BrandingFaviconTest extends TestCase
     public function test_settings_form_ignores_manual_logo_path_submission(): void
     {
         Setting::setValue('logo_path', 'images/custom-logo.svg');
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->put(route('admin.settings.update'), $this->settingsFormPayload([
@@ -73,7 +73,7 @@ class BrandingFaviconTest extends TestCase
     public function test_favicon_upload_rejects_non_image_files(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $file = UploadedFile::fake()->create('notes.txt', 10, 'text/plain');
 
         $this->actingAs($admin)

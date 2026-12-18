@@ -44,7 +44,7 @@ class BrandingHttpsTest extends TestCase
         Setting::setValue('logo_path', 'http://cdn.example.org/district-logo.png');
         Setting::setValue('favicon_path', 'http://cdn.example.org/favicon.ico');
 
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.settings.edit'))

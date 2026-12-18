@@ -15,7 +15,7 @@ class AdminPagesDistrictViewTest extends TestCase
 
     public function test_users_index_lists_first_and_last_name_instead_of_display_name(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         User::factory()->create([
             'first_name' => 'Pat',
             'last_name' => 'Lee',
@@ -38,7 +38,7 @@ class AdminPagesDistrictViewTest extends TestCase
 
     public function test_users_index_sorts_every_column(): void
     {
-        $admin = User::factory()->districtAdmin()->create([
+        $admin = User::factory()->districtManager()->create([
             'first_name' => 'Admin',
             'last_name' => 'Zed',
             'email' => 'admin.zed@example.com',
@@ -55,7 +55,7 @@ class AdminPagesDistrictViewTest extends TestCase
             'last_name' => 'Able',
             'email' => 'bea.able@example.com',
             'title' => 'Alpha',
-            'is_district_admin' => false,
+            'is_district_manager' => false,
             'is_district_view' => true,
             'is_disabled' => false,
         ]);
@@ -114,14 +114,14 @@ class AdminPagesDistrictViewTest extends TestCase
             ->assertSeeInOrder(['Cy', 'Admin']);
 
         $this->actingAs($admin)
-            ->get(route('admin.users.index', ['sort' => 'is_district_admin', 'dir' => 'desc', 'show_inactive' => 1]))
+            ->get(route('admin.users.index', ['sort' => 'is_district_manager', 'dir' => 'desc', 'show_inactive' => 1]))
             ->assertOk()
             ->assertSeeInOrder(['Admin', 'Bea']);
     }
 
     public function test_users_index_ignores_unknown_sort_columns(): void
     {
-        $admin = User::factory()->districtAdmin()->create([
+        $admin = User::factory()->districtManager()->create([
             'first_name' => 'Ann',
             'last_name' => 'Young',
         ]);
@@ -138,7 +138,7 @@ class AdminPagesDistrictViewTest extends TestCase
 
     public function test_user_detail_page_replaces_edit_and_shows_roles(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $user = User::factory()->create([
             'first_name' => 'Riley',
             'last_name' => 'Chen',
@@ -167,7 +167,7 @@ class AdminPagesDistrictViewTest extends TestCase
             ->assertSee('Counselor')
             ->assertSee('Principal')
             ->assertSee('Harbor High')
-            ->assertSee('District Admin')
+            ->assertSee('District Manager')
             ->assertSee('District View')
             ->assertSee('Disabled')
             ->assertDontSee('Edit user');
@@ -175,20 +175,20 @@ class AdminPagesDistrictViewTest extends TestCase
 
     public function test_user_cannot_have_both_district_admin_and_district_view(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $user = User::factory()->create();
 
         $this->actingAs($admin)
             ->from(route('admin.users.show', $user))
             ->put(route('admin.users.update', $user), [
-                'is_district_admin' => '1',
+                'is_district_manager' => '1',
                 'is_district_view' => '1',
                 'is_disabled' => '0',
             ])
             ->assertRedirect(route('admin.users.show', $user))
             ->assertSessionHasErrors('is_district_view');
 
-        $this->assertFalse($user->fresh()->is_district_admin);
+        $this->assertFalse($user->fresh()->is_district_manager);
         $this->assertFalse($user->fresh()->is_district_view);
 
         $this->actingAs($admin)
@@ -197,7 +197,7 @@ class AdminPagesDistrictViewTest extends TestCase
                 'first_name' => 'Dual',
                 'last_name' => 'Flag',
                 'email' => 'dual.flag@example.com',
-                'is_district_admin' => '1',
+                'is_district_manager' => '1',
                 'is_district_view' => '1',
             ])
             ->assertRedirect(route('admin.users.create'))
@@ -208,19 +208,19 @@ class AdminPagesDistrictViewTest extends TestCase
 
     public function test_user_detail_can_set_district_view_without_district_admin(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $user = User::factory()->create();
 
         $this->actingAs($admin)
             ->put(route('admin.users.update', $user), [
-                'is_district_admin' => '0',
+                'is_district_manager' => '0',
                 'is_district_view' => '1',
                 'is_disabled' => '0',
             ])
             ->assertRedirect(route('admin.users.show', $user));
 
         $user->refresh();
-        $this->assertFalse($user->is_district_admin);
+        $this->assertFalse($user->is_district_manager);
         $this->assertTrue($user->is_district_view);
     }
 
@@ -299,7 +299,7 @@ class AdminPagesDistrictViewTest extends TestCase
 
         $this->actingAs($viewer)
             ->put(route('admin.users.update', $user), [
-                'is_district_admin' => '0',
+                'is_district_manager' => '0',
                 'is_district_view' => '0',
                 'is_disabled' => '1',
             ])
@@ -318,6 +318,8 @@ class AdminPagesDistrictViewTest extends TestCase
 
         $this->actingAs($viewer)
             ->put(route('admin.settings.update'), [
+                'application_name' => 'Hacked',
+                'school_district_term' => 'School district',
                 'organization_name' => 'Hacked',
                 'digest_send_time' => '07:00',
                 'materialize_time' => '05:15',
@@ -364,7 +366,7 @@ class AdminPagesDistrictViewTest extends TestCase
 
     public function test_school_name_opens_school_page_with_users_and_roles(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create(['name' => 'Harbor High']);
         $user = User::factory()->create([
             'first_name' => 'Morgan',
@@ -397,7 +399,7 @@ class AdminPagesDistrictViewTest extends TestCase
 
     public function test_admin_can_disable_a_role_from_user_and_school_pages(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create();
         $user = User::factory()->create();
         $role = Role::factory()->create();
@@ -431,7 +433,7 @@ class AdminPagesDistrictViewTest extends TestCase
 
     public function test_user_and_school_pages_toggle_inactive_roles(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create(['name' => 'Toggle High']);
         $user = User::factory()->create(['first_name' => 'Active', 'last_name' => 'Roleuser']);
         $inactiveUser = User::factory()->create(['first_name' => 'Inactive', 'last_name' => 'Roleuser']);

@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  * @property string $display_name
  * @property string|null $title
  * @property bool $is_disabled
+ * @property bool $is_district_manager
  * @property bool $is_district_admin
  * @property bool $is_district_view
  */
@@ -37,6 +38,7 @@ class User extends Authenticatable
         'display_name',
         'title',
         'is_disabled',
+        'is_district_manager',
         'is_district_admin',
         'is_district_view',
     ];
@@ -45,6 +47,7 @@ class User extends Authenticatable
     {
         return [
             'is_disabled' => 'boolean',
+            'is_district_manager' => 'boolean',
             'is_district_admin' => 'boolean',
             'is_district_view' => 'boolean',
         ];
@@ -79,11 +82,12 @@ class User extends Authenticatable
     }
 
     /**
-     * District Admin and District View may open district admin screens.
+     * District Manager, elevated District Admin, and District View may open admin screens.
      */
     public function canViewDistrictAdmin(): bool
     {
-        return ! $this->is_disabled && ($this->is_district_admin || $this->is_district_view);
+        return ! $this->is_disabled
+            && ($this->is_district_manager || $this->is_district_admin || $this->is_district_view);
     }
 
     /**
@@ -95,15 +99,23 @@ class User extends Authenticatable
     }
 
     /**
-     * Only District Admin may change district admin data.
+     * District Manager may change day-to-day district admin data.
      */
     public function canEditDistrictAdmin(): bool
+    {
+        return ! $this->is_disabled && $this->is_district_manager;
+    }
+
+    /**
+     * Elevated District Admin may assign the District Admin flag on Users.
+     */
+    public function canAssignDistrictAdmin(): bool
     {
         return ! $this->is_disabled && $this->is_district_admin;
     }
 
     /**
-     * District Admin and District View see every school on status boards.
+     * District Manager, District Admin, and District View see every school on status boards.
      */
     public function seesAllSchools(): bool
     {
@@ -111,12 +123,11 @@ class User extends Authenticatable
     }
 
     /**
-     * School managers are District Admin or District View users, including disabled ones
-     * only when checking an already stored assignment. New assignments require an active user.
+     * School managers are District Manager or District View users.
      */
     public function canBeSchoolManager(): bool
     {
-        return ! $this->is_disabled && ($this->is_district_admin || $this->is_district_view);
+        return ! $this->is_disabled && ($this->is_district_manager || $this->is_district_view);
     }
 
     public function managesSchools(): bool

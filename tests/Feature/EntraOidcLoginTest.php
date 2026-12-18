@@ -408,7 +408,7 @@ class EntraOidcLoginTest extends TestCase
 
     public function test_users_index_shows_title(): void
     {
-        $admin = User::factory()->districtAdmin()->create([
+        $admin = User::factory()->districtManager()->create([
             'display_name' => 'Pat Admin',
             'title' => 'District Administrator',
         ]);

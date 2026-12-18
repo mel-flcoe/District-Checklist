@@ -24,9 +24,18 @@ class UserFactory extends Factory
             'display_name' => "{$first} {$last}",
             'title' => null,
             'is_disabled' => false,
+            'is_district_manager' => false,
             'is_district_admin' => false,
             'is_district_view' => false,
         ];
+    }
+
+    public function districtManager(): static
+    {
+        return $this->state(fn () => [
+            'is_district_manager' => true,
+            'is_district_view' => false,
+        ]);
     }
 
     public function districtAdmin(): static
@@ -40,6 +49,7 @@ class UserFactory extends Factory
     public function districtView(): static
     {
         return $this->state(fn () => [
+            'is_district_manager' => false,
             'is_district_admin' => false,
             'is_district_view' => true,
         ]);

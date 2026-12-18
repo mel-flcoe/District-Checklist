@@ -21,7 +21,7 @@ class HorizonDefaultsAndExportTest extends TestCase
 
     public function test_new_district_task_form_defaults_horizon_to_twelve_and_hides_end_when_none(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         Role::factory()->create();
 
         $response = $this->actingAs($admin)
@@ -71,7 +71,7 @@ class HorizonDefaultsAndExportTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-03-01', 'America/New_York'));
 
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $role = Role::factory()->create();
         $school = School::factory()->create();
 
@@ -98,7 +98,7 @@ class HorizonDefaultsAndExportTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-03-01', 'America/New_York'));
 
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $role = Role::factory()->create();
         $school = School::factory()->create();
 
@@ -137,9 +137,9 @@ class HorizonDefaultsAndExportTest extends TestCase
         $this->assertSame(6, $definition->horizon_months);
     }
 
-    public function test_import_export_page_is_district_admin_only(): void
+    public function test_import_export_page_is_district_manager_only(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $viewer = User::factory()->districtView()->create();
         $schoolUser = User::factory()->create();
 
@@ -166,7 +166,7 @@ class HorizonDefaultsAndExportTest extends TestCase
 
     public function test_export_tasks_by_anchor_due_date_range(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $role = Role::factory()->create(['name' => 'Principal']);
         $school = School::factory()->create(['code' => 'HH', 'name' => 'Harbor High']);
 
@@ -235,7 +235,7 @@ class HorizonDefaultsAndExportTest extends TestCase
 
     public function test_settings_persist_materialize_time_and_schedule_reads_it(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.settings.edit'))

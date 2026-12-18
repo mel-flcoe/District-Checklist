@@ -1,18 +1,45 @@
 <script>
     (function () {
+        const manager = document.getElementById('is_district_manager');
         const admin = document.getElementById('is_district_admin');
         const view = document.getElementById('is_district_view');
-        if (!admin || !view) {
+        if (!view) {
             return;
         }
 
-        const sync = function (changed, other) {
-            if (changed.checked) {
-                other.checked = false;
+        const clearView = function () {
+            view.checked = false;
+        };
+
+        const clearWriteFlags = function () {
+            if (manager) {
+                manager.checked = false;
+            }
+            if (admin) {
+                admin.checked = false;
             }
         };
 
-        admin.addEventListener('change', function () { sync(admin, view); });
-        view.addEventListener('change', function () { sync(view, admin); });
+        if (manager) {
+            manager.addEventListener('change', function () {
+                if (manager.checked) {
+                    clearView();
+                }
+            });
+        }
+
+        if (admin) {
+            admin.addEventListener('change', function () {
+                if (admin.checked) {
+                    clearView();
+                }
+            });
+        }
+
+        view.addEventListener('change', function () {
+            if (view.checked) {
+                clearWriteFlags();
+            }
+        });
     })();
 </script>

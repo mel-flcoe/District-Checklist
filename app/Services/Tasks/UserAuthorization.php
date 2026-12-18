@@ -15,10 +15,12 @@ class UserAuthorization
 {
     /**
      * @return array{
+     *     is_district_manager: bool,
      *     is_district_admin: bool,
      *     is_district_view: bool,
      *     can_view_district_admin: bool,
      *     can_edit_district_admin: bool,
+     *     can_assign_district_admin: bool,
      *     can_complete_own: bool,
      *     can_view_school_status: bool,
      *     can_create_school_tasks: bool,
@@ -32,9 +34,9 @@ class UserAuthorization
     {
         $assignments = $this->activeAssignments($user);
 
-        $canComplete = $user->is_district_admin;
+        $canComplete = $user->is_district_manager;
         $canView = $user->seesAllSchools();
-        $canCreate = $user->is_district_admin;
+        $canCreate = $user->is_district_manager;
         $schoolIdsComplete = [];
         $schoolIdsView = [];
         $schoolIdsCreate = [];
@@ -72,10 +74,12 @@ class UserAuthorization
         }
 
         return [
+            'is_district_manager' => (bool) $user->is_district_manager,
             'is_district_admin' => (bool) $user->is_district_admin,
             'is_district_view' => (bool) $user->is_district_view,
             'can_view_district_admin' => $user->canViewDistrictAdmin(),
             'can_edit_district_admin' => $user->canEditDistrictAdmin(),
+            'can_assign_district_admin' => $user->canAssignDistrictAdmin(),
             'can_complete_own' => $canComplete,
             'can_view_school_status' => $canView,
             'can_create_school_tasks' => $canCreate,
@@ -121,7 +125,7 @@ class UserAuthorization
             return false;
         }
 
-        if ($user->is_district_admin) {
+        if ($user->is_district_manager) {
             return true;
         }
 
@@ -152,7 +156,7 @@ class UserAuthorization
 
     public function canCreateSchoolTasks(User $user, int $schoolId): bool
     {
-        if ($user->is_district_admin) {
+        if ($user->is_district_manager) {
             return true;
         }
 
@@ -167,7 +171,7 @@ class UserAuthorization
      */
     public function canMutateDefinition(User $user, TaskDefinition $definition): bool
     {
-        if ($user->is_district_admin) {
+        if ($user->is_district_manager) {
             return true;
         }
 
@@ -185,7 +189,7 @@ class UserAuthorization
 
     public function canMutateInstance(User $user, TaskInstance $instance): bool
     {
-        if ($user->is_district_admin) {
+        if ($user->is_district_manager) {
             return true;
         }
 

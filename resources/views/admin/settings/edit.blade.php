@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Settings — Admin')
+@section('title', 'Settings — '.$branding->applicationName())
 
 @section('content')
     @include('admin.partials.nav')
 
     <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">Settings</h1>
     <p class="muted" style="max-width:40rem;line-height:1.5;">
-        Organization branding, daily digest email intro, materialize schedule, and send schedule.
+        Application name, display terms, organization branding, daily digest email intro, materialize schedule, and send schedule.
         Uploaded logos are saved as <code>storage/branding/…</code>.
     </p>
 
@@ -39,8 +39,17 @@
         @csrf
         @method('PUT')
 
+        <label for="application_name">Application name</label>
+        <input id="application_name" name="application_name" type="text" maxlength="200" value="{{ old('application_name', $applicationName) }}" required @disabled(! $canEditAdmin)>
+        <p class="muted" style="margin-top:0.35rem;">Shown in the browser tab title and beside the logo in the header.</p>
+
+        <label for="school_district_term">“School district” display term</label>
+        <input id="school_district_term" name="school_district_term" type="text" maxlength="100" value="{{ old('school_district_term', $schoolDistrictTerm) }}" required @disabled(! $canEditAdmin)>
+        <p class="muted" style="margin-top:0.35rem;">Replaces the phrase “School district” in the UI (labels and headings).</p>
+
         <label for="organization_name">Organization name</label>
         <input id="organization_name" name="organization_name" type="text" maxlength="200" value="{{ old('organization_name', $organizationName) }}" required @disabled(! $canEditAdmin)>
+        <p class="muted" style="margin-top:0.35rem;">Used in digest emails and related branding copy.</p>
 
         <label for="digest_intro_html">Digest email introduction (HTML)</label>
         <textarea id="digest_intro_html" name="digest_intro_html" rows="6" @disabled(! $canEditAdmin)>{{ old('digest_intro_html', $introHtml) }}</textarea>

@@ -13,7 +13,7 @@ class ManagedSchoolFilterTest extends TestCase
 
     public function test_school_manager_sees_all_schools_until_the_managed_toggle_is_on(): void
     {
-        $manager = User::factory()->districtAdmin()->create([
+        $manager = User::factory()->districtManager()->create([
             'display_name' => 'Casey Manager',
         ]);
         $managed = School::factory()->create([
@@ -94,7 +94,7 @@ class ManagedSchoolFilterTest extends TestCase
 
     public function test_district_user_who_manages_no_school_does_not_see_the_manager_toggle(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         School::factory()->create(['name' => 'Harbor High']);
 
         $this->actingAs($admin)

@@ -34,6 +34,7 @@ class MeTasksController extends Controller
                 'email' => $user->email,
                 'display_name' => $user->display_name,
                 'title' => $user->title,
+                'is_district_manager' => $user->is_district_manager,
                 'is_district_admin' => $user->is_district_admin,
                 'capabilities' => $auth->capabilities($user),
             ],
