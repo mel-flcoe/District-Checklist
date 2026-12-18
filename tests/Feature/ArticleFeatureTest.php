@@ -21,9 +21,9 @@ class ArticleFeatureTest extends TestCase
     use RefreshDatabase;
     use SettingsFormDefaults;
 
-    public function test_district_admin_can_create_published_article_for_all_users(): void
+    public function test_district_manager_can_create_published_article_for_all_users(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $this->actingAs($admin)
             ->post(route('admin.articles.store'), [
@@ -42,9 +42,74 @@ class ArticleFeatureTest extends TestCase
         $this->assertStringContainsString('<strong>Hello</strong>', $article->body_html);
     }
 
+    public function test_save_and_publish_creates_published_article_without_toggle(): void
+    {
+        $admin = User::factory()->districtManager()->create();
+
+        $this->actingAs($admin)
+            ->post(route('admin.articles.store'), [
+                'title' => 'Publish in one step',
+                'body_html' => '<p>Ready</p>',
+                'audience' => 'all',
+                'publish' => '1',
+            ])
+            ->assertRedirect(route('admin.articles.index'));
+
+        $article = Article::query()->where('title', 'Publish in one step')->firstOrFail();
+        $this->assertTrue($article->is_published);
+        $this->assertNotNull($article->published_at);
+    }
+
+    public function test_save_and_publish_updates_draft_and_toggle_can_unpublish(): void
+    {
+        $admin = User::factory()->districtManager()->create();
+        $article = Article::factory()->draft()->create([
+            'title' => 'Draft news',
+            'created_by_id' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.articles.update', $article), [
+                'title' => 'Draft news',
+                'body_html' => '<p>Now live</p>',
+                'audience' => 'all',
+                'publish' => '1',
+            ])
+            ->assertRedirect(route('admin.articles.index'));
+
+        $article->refresh();
+        $this->assertTrue($article->is_published);
+        $this->assertNotNull($article->published_at);
+
+        $this->actingAs($admin)
+            ->put(route('admin.articles.update', $article), [
+                'title' => 'Draft news',
+                'body_html' => '<p>Now live</p>',
+                'audience' => 'all',
+            ])
+            ->assertRedirect(route('admin.articles.index'));
+
+        $article->refresh();
+        $this->assertFalse($article->is_published);
+        $this->assertNull($article->published_at);
+    }
+
+    public function test_article_form_shows_save_and_publish_button(): void
+    {
+        $admin = User::factory()->districtManager()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.articles.create'))
+            ->assertOk()
+            ->assertSee('Save article', false)
+            ->assertSee('Save and Publish', false)
+            ->assertSee('name="publish"', false)
+            ->assertSee('Published', false);
+    }
+
     public function test_paste_cleaner_runs_on_save_and_strips_hotlinked_images(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $dirty = '<!--[if gte mso 9]><xml></xml><![endif]-->'
             .'<p class="MsoNormal">Keep <strong>this</strong></p>'
@@ -70,7 +135,7 @@ class ArticleFeatureTest extends TestCase
 
     public function test_role_audience_hides_article_from_other_roles(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $school = School::factory()->create();
         $principalRole = Role::factory()->create(['name' => 'Principal']);
         $counselorRole = Role::factory()->create(['name' => 'Counselor']);
@@ -176,7 +241,7 @@ class ArticleFeatureTest extends TestCase
     public function test_default_thumbnail_setting_is_used_when_article_has_none(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $file = UploadedFile::fake()->image('default-thumb.jpg', 120, 120);
 
@@ -207,7 +272,7 @@ class ArticleFeatureTest extends TestCase
     public function test_body_image_upload_rejects_files_over_five_mb(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $tooBig = UploadedFile::fake()->create('huge.jpg', 5121, 'image/jpeg');
 
         $this->actingAs($admin)
@@ -218,7 +283,7 @@ class ArticleFeatureTest extends TestCase
     public function test_body_image_upload_accepts_image_under_five_mb(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
         $ok = UploadedFile::fake()->image('pic.png', 40, 40);
 
         $response = $this->actingAs($admin)
@@ -270,7 +335,7 @@ class ArticleFeatureTest extends TestCase
 
     public function test_admin_form_includes_paste_cleanup_and_image_upload_hooks(): void
     {
-        $admin = User::factory()->districtAdmin()->create();
+        $admin = User::factory()->districtManager()->create();
 
         $html = $this->actingAs($admin)
             ->get(route('admin.articles.create'))

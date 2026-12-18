@@ -87,6 +87,7 @@
         <div class="actions">
             @if ($canEditAdmin)
                 <button class="dc-btn" type="submit">Save article</button>
+                <button class="dc-btn secondary" type="submit" name="publish" value="1">Save and Publish</button>
             @endif
             <a class="dc-btn secondary" href="{{ route('admin.articles.index') }}">Cancel</a>
             @if ($mode === 'edit' && $canEditAdmin)
