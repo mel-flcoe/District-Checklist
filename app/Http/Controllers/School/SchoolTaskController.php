@@ -8,6 +8,7 @@ use App\Models\School;
 use App\Services\Branding;
 use App\Services\Tasks\TaskDefinitionService;
 use App\Services\Tasks\UserAuthorization;
+use App\Support\HttpsUrl;
 use App\Support\ManagedSchoolFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,7 +71,11 @@ class SchoolTaskController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'weblink1_name' => ['nullable', 'string', 'max:200'],
+            'weblink1_url' => ['nullable', 'string', 'max:2000', new HttpsUrl],
+            'weblink2_name' => ['nullable', 'string', 'max:200'],
+            'weblink2_url' => ['nullable', 'string', 'max:2000', new HttpsUrl],
             'created_at_school_id' => ['required', 'integer', 'exists:dc_school,id'],
             'target_role_id' => ['required', 'integer', 'exists:dc_role,id'],
             'completion_mode' => ['required', 'in:school,individual'],
@@ -83,6 +88,10 @@ class SchoolTaskController extends Controller
         $definitions->create([
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
+            'weblink1_name' => $validated['weblink1_name'] ?? null,
+            'weblink1_url' => $validated['weblink1_url'] ?? null,
+            'weblink2_name' => $validated['weblink2_name'] ?? null,
+            'weblink2_url' => $validated['weblink2_url'] ?? null,
             'origin' => 'school',
             'created_at_school_id' => (int) $validated['created_at_school_id'],
             'target_role_id' => (int) $validated['target_role_id'],

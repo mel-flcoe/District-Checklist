@@ -6,7 +6,7 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
- * Sanitizes admin-edited HTML for digest email intros.
+ * Sanitizes admin-edited HTML for digest email intros and task descriptions.
  */
 class SafeHtml
 {

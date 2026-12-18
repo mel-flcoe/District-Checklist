@@ -4,9 +4,10 @@ namespace App\Services\Admin;
 
 use App\Models\School;
 use App\Models\TaskInstance;
-use App\Support\DateDisplay;
 use App\Models\User;
 use App\Services\Tasks\TaskDisplayStatus;
+use App\Support\DateDisplay;
+use App\Support\TaskWeblinks;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -147,7 +148,8 @@ class AdminDashboardService
      *     due_date_is_past_due: bool,
      *     display_status: string,
      *     origin: string,
-     *     completion_mode: string
+     *     completion_mode: string,
+     *     weblinks: list<array{name: string, url: string}>
      * }>
      */
     public function schoolOpenTasks(School $school, ?CarbonInterface $today = null): Collection
@@ -155,6 +157,7 @@ class AdminDashboardService
         $today = $today ?? now('America/New_York');
 
         return TaskInstance::query()
+            ->with('definition')
             ->where('school_id', $school->id)
             ->where('instance_status', 'open')
             ->orderBy('due_date')
@@ -172,6 +175,7 @@ class AdminDashboardService
                     'display_status' => $status,
                     'origin' => $instance->origin,
                     'completion_mode' => $instance->completion_mode,
+                    'weblinks' => TaskWeblinks::forDisplay($instance->definition),
                 ];
             })
             ->filter(fn (array $row) => in_array($row['display_status'], [

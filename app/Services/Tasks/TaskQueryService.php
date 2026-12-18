@@ -5,7 +5,9 @@ namespace App\Services\Tasks;
 use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Notifications\DigestEligibility;
+use App\Services\SafeHtml;
 use App\Support\DateDisplay;
+use App\Support\TaskWeblinks;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -17,6 +19,7 @@ class TaskQueryService
     public function __construct(
         private UserAuthorization $auth,
         private TaskCompletionService $completions,
+        private SafeHtml $safeHtml,
     ) {}
 
     /**
@@ -59,7 +62,7 @@ class TaskQueryService
         }
 
         $query = TaskInstance::query()
-            ->with(['school', 'targetRole', 'completions'])
+            ->with(['school', 'targetRole', 'completions', 'definition'])
             ->where('instance_status', 'open')
             ->where(function ($q) use ($roleSchoolPairs, $districtRoleIds): void {
                 foreach ($roleSchoolPairs as $pair) {
@@ -103,7 +106,7 @@ class TaskQueryService
         }
 
         $query = TaskInstance::query()
-            ->with(['school', 'targetRole', 'completions'])
+            ->with(['school', 'targetRole', 'completions', 'definition'])
             ->whereIn('instance_status', ['open', 'completed'])
             ->orderBy('due_date')
             ->orderBy('id');
@@ -170,9 +173,17 @@ class TaskQueryService
             ? $this->completions->individualProgress($instance, $user)
             : null;
 
+        $definition = $instance->relationLoaded('definition')
+            ? $instance->definition
+            : $instance->definition()->first();
+
+        $descriptionHtml = $this->safeHtml->sanitize($definition?->description);
+
         return [
             'id' => $instance->id,
             'title' => $instance->title_snapshot,
+            'description_html' => $descriptionHtml,
+            'weblinks' => TaskWeblinks::forDisplay($definition),
             'due_date' => DateDisplay::format($instance->due_date),
             'period_key' => $instance->period_key,
             'completion_mode' => $instance->completion_mode,

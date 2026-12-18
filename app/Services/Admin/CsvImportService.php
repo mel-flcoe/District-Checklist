@@ -7,6 +7,7 @@ use App\Models\School;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Services\Tasks\TaskDefinitionService;
+use App\Support\HttpsUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -83,13 +84,17 @@ class CsvImportService
                 ],
                 'optional' => [
                     'description',
+                    'weblink1_name',
+                    'weblink1_url',
+                    'weblink2_name',
+                    'weblink2_url',
                     'school_codes',
                     'recurrence_end_date',
                     'horizon_months',
                     'is_active',
                 ],
-                'example' => 'Fire drill,Principal,school,selected_schools,2026-04-15,none,,HH,,3,1',
-                'note' => 'Each row creates a district-origin task and materializes instances. Target role is matched by role name. School codes are semicolon-separated.',
+                'example' => 'Fire drill,Principal,school,selected_schools,2026-04-15,none,<p>Prep exits</p>,Safety form,https://example.com/form,,,HH,,3,1',
+                'note' => 'Each row creates a district-origin task and materializes instances. Target role is matched by role name. School codes are semicolon-separated. Description may include HTML (sanitized on save). Weblink URLs must be https:// only; empty weblink cells leave that slot unused.',
             ],
             self::KIND_ASSIGNMENTS => [
                 'label' => 'Role assignments',
@@ -570,9 +575,18 @@ class CsvImportService
         $horizon = ($values['horizon_months'] ?? '') !== '' ? $values['horizon_months'] : '3';
         $recurrenceEnd = ($values['recurrence_end_date'] ?? '') !== '' ? $values['recurrence_end_date'] : null;
 
+        $weblink1Name = ($values['weblink1_name'] ?? '') !== '' ? $values['weblink1_name'] : null;
+        $weblink1Url = ($values['weblink1_url'] ?? '') !== '' ? $values['weblink1_url'] : null;
+        $weblink2Name = ($values['weblink2_name'] ?? '') !== '' ? $values['weblink2_name'] : null;
+        $weblink2Url = ($values['weblink2_url'] ?? '') !== '' ? $values['weblink2_url'] : null;
+
         $validator = Validator::make([
             'title' => $values['title'] ?? '',
             'description' => ($values['description'] ?? '') !== '' ? $values['description'] : null,
+            'weblink1_name' => $weblink1Name,
+            'weblink1_url' => $weblink1Url,
+            'weblink2_name' => $weblink2Name,
+            'weblink2_url' => $weblink2Url,
             'target_role' => $values['target_role'] ?? '',
             'completion_mode' => $values['completion_mode'] ?? '',
             'school_target_mode' => $values['school_target_mode'] ?? '',
@@ -582,7 +596,11 @@ class CsvImportService
             'horizon_months' => $horizon,
         ], [
             'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'weblink1_name' => ['nullable', 'string', 'max:200'],
+            'weblink1_url' => ['nullable', 'string', 'max:2000', new HttpsUrl],
+            'weblink2_name' => ['nullable', 'string', 'max:200'],
+            'weblink2_url' => ['nullable', 'string', 'max:2000', new HttpsUrl],
             'target_role' => ['required', 'string', 'max:100'],
             'completion_mode' => ['required', 'in:school,individual'],
             'school_target_mode' => ['required', 'in:all_schools,selected_schools'],
@@ -612,6 +630,10 @@ class CsvImportService
         $this->definitions->create([
             'title' => $values['title'],
             'description' => ($values['description'] ?? '') !== '' ? $values['description'] : null,
+            'weblink1_name' => $weblink1Name,
+            'weblink1_url' => $weblink1Url,
+            'weblink2_name' => $weblink2Name,
+            'weblink2_url' => $weblink2Url,
             'origin' => 'district',
             'target_role_id' => $role->id,
             'completion_mode' => $values['completion_mode'],

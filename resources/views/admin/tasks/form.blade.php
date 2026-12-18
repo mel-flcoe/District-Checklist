@@ -15,6 +15,7 @@
             <h2 style="font-size:1.05rem;margin:0 0 0.35rem;">Import district tasks from CSV</h2>
             <p class="muted" style="margin-top:0;">
                 Required headers: title, target_role, completion_mode, school_target_mode, anchor_due_date, recurrence.
+                Optional weblinks: weblink1_name, weblink1_url, weblink2_name, weblink2_url (https:// only).
                 Valid rows are added; bad rows are skipped and listed on the import page.
                 <a class="dc-link" href="{{ route('admin.import.template', 'tasks') }}">Download district tasks template</a>
             </p>
@@ -54,8 +55,14 @@
         <label for="title">Title</label>
         <input id="title" name="title" type="text" maxlength="200" value="{{ old('title', $definition->title) }}" required @disabled(! $canEditAdmin)>
 
-        <label for="description">Description</label>
-        <textarea id="description" name="description" rows="3" @disabled(! $canEditAdmin)>{{ old('description', $definition->description) }}</textarea>
+        <label for="description">Description (HTML)</label>
+        <textarea id="description" name="description" rows="6" @disabled(! $canEditAdmin)>{{ old('description', $definition->description) }}</textarea>
+        <p class="muted" style="margin-top:0.35rem;">Rich text is sanitized on save (same allowlist as the digest intro).</p>
+
+        @include('partials.task-weblink-fields', [
+            'definition' => $definition,
+            'editable' => $canEditAdmin,
+        ])
 
         <label for="target_role_id">Target role</label>
         <select id="target_role_id" name="target_role_id" required @disabled(! $canEditAdmin)>
@@ -177,4 +184,10 @@
             syncPicker();
         })();
     </script>
+
+    @include('partials.html-editor', [
+        'selector' => '#description',
+        'enabled' => $canEditAdmin,
+        'height' => 200,
+    ])
 @endsection

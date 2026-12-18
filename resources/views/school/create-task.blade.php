@@ -23,8 +23,14 @@
         <label for="title">Title</label>
         <input id="title" name="title" type="text" maxlength="200" value="{{ old('title') }}" required @disabled(! $canCreateSchoolTask)>
 
-        <label for="description">Description</label>
-        <textarea id="description" name="description" rows="3" @disabled(! $canCreateSchoolTask)>{{ old('description') }}</textarea>
+        <label for="description">Description (HTML)</label>
+        <textarea id="description" name="description" rows="6" @disabled(! $canCreateSchoolTask)>{{ old('description') }}</textarea>
+        <p class="muted" style="margin-top:0.35rem;">Rich text is sanitized on save (same allowlist as the digest intro).</p>
+
+        @include('partials.task-weblink-fields', [
+            'definition' => null,
+            'editable' => $canCreateSchoolTask,
+        ])
 
         @include('admin.partials.managed-school-toggle', [
             'indexRoute' => 'school.tasks.create',
@@ -80,4 +86,10 @@
             <a class="dc-btn secondary" href="{{ route('school.my-tasks') }}">Cancel</a>
         </div>
     </form>
+
+    @include('partials.html-editor', [
+        'selector' => '#description',
+        'enabled' => $canCreateSchoolTask,
+        'height' => 200,
+    ])
 @endsection
