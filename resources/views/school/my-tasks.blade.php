@@ -26,13 +26,14 @@
                 @foreach ($tasks as $task)
                     <tr class="row-{{ $task['display_status'] }}">
                         <td>
-                            <strong>{{ $task['title'] }}</strong>
+                            <a class="dc-link" href="{{ route('school.tasks.show', $task['id']) }}"><strong>{{ $task['title'] }}</strong></a>
                             <div class="muted" style="font-size:0.85rem;margin-top:0.2rem;">
                                 {{ ucfirst($task['completion_mode']) }} · {{ ucfirst($task['origin']) }}
                                 @if ($task['progress'])
                                     · {{ $task['progress']['completed'] }}/{{ $task['progress']['required'] }} done
                                 @endif
                             </div>
+                            @include('partials.task-weblinks-inline', ['weblinks' => $task['weblinks'] ?? []])
                         </td>
                         <td>{{ $task['school']['name'] ?? '—' }}</td>
                         <td>{{ $task['due_date'] }}</td>

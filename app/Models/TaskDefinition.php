@@ -14,6 +14,10 @@ class TaskDefinition extends Model
     protected $fillable = [
         'title',
         'description',
+        'weblink1_name',
+        'weblink1_url',
+        'weblink2_name',
+        'weblink2_url',
         'origin',
         'created_at_school_id',
         'target_role_id',

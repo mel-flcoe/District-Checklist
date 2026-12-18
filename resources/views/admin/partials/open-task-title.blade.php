@@ -1,5 +1,5 @@
 @php
-    /** @var array{title: string, due_date_is_past_due?: bool} $task */
+    /** @var array{title: string, due_date_is_past_due?: bool, weblinks?: list<array{name: string, url: string}>} $task */
 @endphp
 @if (! empty($task['due_date_is_past_due']))
     <img
@@ -11,3 +11,4 @@
     >
 @endif
 <strong>{{ $task['title'] }}</strong>
+@include('partials.task-weblinks-inline', ['weblinks' => $task['weblinks'] ?? []])

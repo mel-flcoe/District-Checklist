@@ -8,6 +8,7 @@ use App\Services\Branding;
 use App\Services\DigestSettings;
 use App\Services\Notifications\DigestMailPresentation;
 use App\Support\DateDisplay;
+use App\Support\TaskWeblinks;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -92,7 +93,7 @@ class ReminderDigestMail extends Mailable
 
     /**
      * @param  list<TaskInstance>  $tasks
-     * @return list<array{title: string, role: string, due_date: string, due_date_is_past_due: bool, url: string}>
+     * @return list<array{title: string, role: string, due_date: string, due_date_is_past_due: bool, url: string, weblinks: list<array{name: string, url: string}>}>
      */
     private function mapRows(array $tasks): array
     {
@@ -100,6 +101,9 @@ class ReminderDigestMail extends Mailable
 
         return collect($tasks)->map(function (TaskInstance $task) use ($today) {
             $isPastDue = $task->due_date && $task->due_date->copy()->startOfDay()->lt($today);
+            $definition = $task->relationLoaded('definition')
+                ? $task->definition
+                : $task->definition()->first();
 
             return [
                 'title' => $task->title_snapshot,
@@ -107,6 +111,7 @@ class ReminderDigestMail extends Mailable
                 'due_date' => DateDisplay::format($task->due_date),
                 'due_date_is_past_due' => $isPastDue,
                 'url' => $this->httpsUrl(route('school.tasks.show', $task, absolute: true)),
+                'weblinks' => TaskWeblinks::forDisplay($definition),
             ];
         })->all();
     }

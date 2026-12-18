@@ -4,6 +4,9 @@ namespace App\Services\Tasks;
 
 use App\Models\TaskDefinition;
 use App\Models\User;
+use App\Services\SafeHtml;
+use App\Support\HttpsUrl;
+use App\Support\TaskWeblinks;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,6 +16,7 @@ class TaskDefinitionService
     public function __construct(
         private UserAuthorization $auth,
         private TaskMaterializer $materializer,
+        private SafeHtml $safeHtml,
     ) {}
 
     /**
@@ -21,6 +25,10 @@ class TaskDefinitionService
      * @param  array{
      *     title: string,
      *     description?: ?string,
+     *     weblink1_name?: ?string,
+     *     weblink1_url?: ?string,
+     *     weblink2_name?: ?string,
+     *     weblink2_url?: ?string,
      *     origin: 'district'|'school',
      *     created_at_school_id?: ?int,
      *     target_role_id: int,
@@ -42,6 +50,10 @@ class TaskDefinitionService
             $definition = TaskDefinition::query()->create([
                 'title' => $payload['title'],
                 'description' => $payload['description'],
+                'weblink1_name' => $payload['weblink1_name'],
+                'weblink1_url' => $payload['weblink1_url'],
+                'weblink2_name' => $payload['weblink2_name'],
+                'weblink2_url' => $payload['weblink2_url'],
                 'origin' => $payload['origin'],
                 'created_at_school_id' => $payload['created_at_school_id'],
                 'target_role_id' => $payload['target_role_id'],
@@ -84,6 +96,10 @@ class TaskDefinitionService
         $merged = array_merge($definition->only([
             'title',
             'description',
+            'weblink1_name',
+            'weblink1_url',
+            'weblink2_name',
+            'weblink2_url',
             'origin',
             'created_at_school_id',
             'target_role_id',
@@ -110,6 +126,10 @@ class TaskDefinitionService
             $definition->fill([
                 'title' => $payload['title'],
                 'description' => $payload['description'],
+                'weblink1_name' => $payload['weblink1_name'],
+                'weblink1_url' => $payload['weblink1_url'],
+                'weblink2_name' => $payload['weblink2_name'],
+                'weblink2_url' => $payload['weblink2_url'],
                 'target_role_id' => $payload['target_role_id'],
                 'completion_mode' => $payload['completion_mode'],
                 'school_target_mode' => $payload['school_target_mode'],
@@ -239,9 +259,27 @@ class TaskDefinitionService
             throw ValidationException::withMessages(['target_role_id' => 'Target role is required.']);
         }
 
+        $rawDescription = $data['description'] ?? null;
+        $description = is_string($rawDescription) ? $this->safeHtml->sanitize($rawDescription) : '';
+        $description = $description === '' ? null : $description;
+
+        $weblinks = TaskWeblinks::normalizeInput($data);
+        foreach ([1, 2] as $n) {
+            $urlKey = "weblink{$n}_url";
+            if (! HttpsUrl::isValid($weblinks[$urlKey])) {
+                throw ValidationException::withMessages([
+                    $urlKey => HttpsUrl::validationMessage(),
+                ]);
+            }
+        }
+
         return [
             'title' => $title,
-            'description' => $data['description'] ?? null,
+            'description' => $description,
+            'weblink1_name' => $weblinks['weblink1_name'],
+            'weblink1_url' => $weblinks['weblink1_url'],
+            'weblink2_name' => $weblinks['weblink2_name'],
+            'weblink2_url' => $weblinks['weblink2_url'],
             'origin' => $origin,
             'created_at_school_id' => $schoolId,
             'target_role_id' => $targetRoleId,

@@ -18,8 +18,13 @@
         <dd style="margin:0 0 0.75rem;"><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></dd>
     </dl>
 
+    @include('partials.task-description-weblinks', [
+        'descriptionHtml' => $task['description_html'] ?? '',
+        'weblinks' => $task['weblinks'] ?? [],
+    ])
+
     @if ($task['can_complete'])
-        <form method="post" action="{{ route('school.tasks.complete', $task['id']) }}">
+        <form method="post" action="{{ route('school.tasks.complete', $task['id']) }}" style="margin-top:1.25rem;">
             @csrf
             <button class="dc-btn" type="submit">Mark complete</button>
         </form>
