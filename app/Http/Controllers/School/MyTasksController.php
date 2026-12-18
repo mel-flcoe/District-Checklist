@@ -64,7 +64,7 @@ class MyTasksController extends Controller
         $completions->complete($taskInstance, $request->user(), $request->input('notes'));
 
         return redirect()
-            ->route('school.my-tasks')
+            ->back(fallback: route('school.my-tasks'))
             ->with('status', 'Task marked complete.');
     }
 }

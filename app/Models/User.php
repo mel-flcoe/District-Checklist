@@ -95,7 +95,7 @@ class User extends Authenticatable
      */
     public function postLoginRouteName(): string
     {
-        return $this->canViewDistrictAdmin() ? 'admin.dashboard' : 'home';
+        return 'home';
     }
 
     /**

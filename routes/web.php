@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
+use App\Http\Controllers\Admin\ArticleImageController;
 use App\Http\Controllers\Admin\CsvImportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RoleController;
@@ -9,6 +11,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TaskDefinitionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserRoleAssignmentController;
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\EntraOidcController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PublicBrandingLogoController;
@@ -36,6 +39,13 @@ Route::post('/logout', [EntraOidcController::class, 'logout'])
     ->middleware('auth')
     ->name('auth.logout');
 
+Route::middleware('auth')->group(function () {
+    Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');
+    Route::get('/articles/{article}', [ArticleController::class, 'show'])->name('articles.show');
+    Route::post('/articles/{article}/read', [ArticleController::class, 'markRead'])->name('articles.read');
+    Route::post('/articles/{article}/unread', [ArticleController::class, 'markUnread'])->name('articles.unread');
+});
+
 Route::middleware('auth')->prefix('school')->name('school.')->group(function () {
     Route::get('/my-tasks', [MyTasksController::class, 'index'])->name('my-tasks');
 
@@ -57,6 +67,11 @@ Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->
     Route::resource('tasks', TaskDefinitionController::class)
         ->except(['show'])
         ->parameters(['tasks' => 'task']);
+
+    Route::resource('articles', AdminArticleController::class)
+        ->except(['show'])
+        ->parameters(['articles' => 'article']);
+    Route::post('/articles/images', [ArticleImageController::class, 'store'])->name('articles.images.store');
 
     Route::resource('users', UserController::class);
     Route::resource('roles', RoleController::class)->except(['show']);
