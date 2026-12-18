@@ -74,6 +74,23 @@
         <label for="favicon_upload">Upload favicon</label>
         <input id="favicon_upload" name="favicon_upload" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,.ico" @disabled(! $canEditAdmin)>
 
+        <label for="article_default_thumbnail_upload">Default article thumbnail</label>
+        <input id="article_default_thumbnail_upload" name="article_default_thumbnail_upload" type="file" accept="image/*" @disabled(! $canEditAdmin)>
+        <p class="muted" style="margin-top:0.35rem;max-width:40rem;">
+            Used when an article has no thumbnail of its own (lists and homepage).
+        </p>
+        @if ($articleDefaultThumbnailUrl ?? null)
+            <div style="margin:0.75rem 0;padding:0.85rem;border:1px solid var(--dc-border);border-radius:8px;background:rgba(255,255,255,0.7);max-width:16rem;">
+                <img src="{{ $articleDefaultThumbnailUrl }}" alt="Default article thumbnail" style="max-width:100%;max-height:7rem;object-fit:cover;border-radius:4px;">
+                <div class="muted" style="font-size:0.8rem;margin-top:0.5rem;word-break:break-all;">{{ $articleDefaultThumbnailPath }}</div>
+            </div>
+            <label class="dc-toggle" style="margin-top:0.5rem;">
+                <input type="checkbox" name="clear_article_default_thumbnail" value="1" @disabled(! $canEditAdmin)>
+                <span class="dc-toggle-track" aria-hidden="true"></span>
+                <span class="dc-toggle-text">Remove default article thumbnail</span>
+            </label>
+        @endif
+
         <div class="actions">
             @if ($canEditAdmin)
                 <button class="dc-btn" type="submit">Save settings</button>

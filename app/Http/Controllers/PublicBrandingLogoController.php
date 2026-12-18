@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class PublicBrandingLogoController extends Controller
 {
     /**
-     * Serve an uploaded branding logo from the public disk.
+     * Serve uploaded public-disk files (branding + article images).
      *
      * Apache document root is public/, so files in storage/app/public are not
      * reachable until this route (or the optional public/storage symlink) can
@@ -21,7 +21,10 @@ class PublicBrandingLogoController extends Controller
         $path = str_replace('\\', '/', $path);
 
         abort_unless(
-            Str::startsWith($path, 'branding/')
+            (
+                Str::startsWith($path, 'branding/')
+                || Str::startsWith($path, 'articles/')
+            )
             && ! Str::contains($path, ['..', "\0"]),
             404,
         );

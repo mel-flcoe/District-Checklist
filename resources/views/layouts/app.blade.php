@@ -289,13 +289,45 @@
         }
         .dc-form .actions { margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
         .error-list { color: var(--dc-danger); margin: 0 0 1rem; padding-left: 1.2rem; }
+        .dc-article-body { line-height: 1.55; max-width: 48rem; overflow-wrap: anywhere; }
+        .dc-article-body img { max-width: 100%; height: auto; }
+        .dc-article-body img.dc-img-left { float: left; margin: 0 1rem 0.75rem 0; max-width: min(100%, 320px); }
+        .dc-article-body img.dc-img-right { float: right; margin: 0 0 0.75rem 1rem; max-width: min(100%, 320px); }
+        .dc-article-body img.dc-img-center { display: block; margin: 0.75rem auto; float: none; }
+        .dc-article-card {
+            display: grid;
+            grid-template-columns: 5.5rem 1fr;
+            gap: 0.85rem;
+            padding: 0.85rem 0;
+            border-bottom: 1px solid var(--dc-border);
+            align-items: start;
+        }
+        .dc-article-card img {
+            width: 5.5rem;
+            height: 5.5rem;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid var(--dc-border);
+            background: #fff;
+        }
+        .dc-article-card h2 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+        .dc-article-unread { font-weight: 700; }
+        .tox-tinymce { max-width: 100% !important; }
+        html { max-width: 100%; overflow-x: clip; }
+        body { max-width: 100%; overflow-x: clip; }
+        img, svg, video, iframe { max-width: 100%; height: auto; }
         @media (max-width: 640px) {
+            .dc-header { padding: 0.75rem 0.85rem; }
+            main { padding: 1.15rem 0.85rem 2rem; }
+            .dc-article-card { grid-template-columns: 4.25rem 1fr; }
+            .dc-article-card img { width: 4.25rem; height: 4.25rem; }
             .dc-table, .dc-table thead, .dc-table tbody, .dc-table th, .dc-table td, .dc-table tr {
                 display: block;
             }
             .dc-table thead { display: none; }
             .dc-table tr { border-bottom: 1px solid var(--dc-border); padding: 0.5rem 0; }
             .dc-table td { border: none; padding: 0.25rem 0.85rem; }
+            .dc-form input, .dc-form select, .dc-form textarea, select { max-width: none; }
         }
     </style>
     @stack('head')
@@ -310,6 +342,7 @@
         </a>
         <nav class="dc-nav">
             @auth
+                <a class="dc-link" href="{{ route('articles.index') }}">Articles</a>
                 <a class="dc-link" href="{{ route('school.my-tasks') }}">My tasks</a>
                 @if ($navCaps['can_view_school_status'] || $navCaps['can_view_district_admin'])
                     <a class="dc-link" href="{{ route('school.status') }}">School status</a>
