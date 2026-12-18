@@ -63,4 +63,15 @@ class ArticleController extends Controller
             ->route('articles.index')
             ->with('status', 'Article marked unread.');
     }
+
+    public function markRead(Request $request, Article $article, ArticleAudience $audience, ArticleService $articles): RedirectResponse
+    {
+        abort_unless($audience->userCanView($request->user(), $article), 404);
+
+        $articles->markRead($article, $request->user());
+
+        return redirect()
+            ->back(fallback: route('home'))
+            ->with('status', 'Article marked read.');
+    }
 }
