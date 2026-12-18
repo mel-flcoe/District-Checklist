@@ -14,6 +14,9 @@
                         <img src="{{ $warningIconUrl }}" alt="Past due" width="16" height="16" style="vertical-align:middle;margin-right:6px;">
                     @endif
                     <a href="{{ $row['url'] }}" style="color:#0b5f8a;vertical-align:middle;">{{ $row['title'] }}</a>
+                    @if (! empty($row['description_teaser']))
+                        <div style="margin-top:4px;font-size:12px;color:#5b6b7a;line-height:1.4;">{{ $row['description_teaser'] }}</div>
+                    @endif
                     @if (! empty($row['weblinks']))
                         <div style="margin-top:4px;font-size:12px;color:#5b6b7a;">
                             @foreach ($row['weblinks'] as $index => $link)

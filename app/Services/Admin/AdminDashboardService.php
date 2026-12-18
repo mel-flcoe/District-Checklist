@@ -7,6 +7,7 @@ use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Tasks\TaskDisplayStatus;
 use App\Support\DateDisplay;
+use App\Support\TaskDescriptionTeaser;
 use App\Support\TaskWeblinks;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -149,6 +150,7 @@ class AdminDashboardService
      *     display_status: string,
      *     origin: string,
      *     completion_mode: string,
+     *     description_teaser: string,
      *     weblinks: list<array{name: string, url: string}>
      * }>
      */
@@ -175,6 +177,7 @@ class AdminDashboardService
                     'display_status' => $status,
                     'origin' => $instance->origin,
                     'completion_mode' => $instance->completion_mode,
+                    'description_teaser' => TaskDescriptionTeaser::fromHtml($instance->definition?->description),
                     'weblinks' => TaskWeblinks::forDisplay($instance->definition),
                 ];
             })

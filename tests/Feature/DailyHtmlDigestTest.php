@@ -236,6 +236,33 @@ class DailyHtmlDigestTest extends TestCase
         $this->assertStringContainsString('color:#c62828', $html);
     }
 
+    public function test_digest_html_includes_twenty_word_description_teaser(): void
+    {
+        $words = [];
+        for ($i = 1; $i <= 25; $i++) {
+            $words[] = 'word'.$i;
+        }
+
+        $task = $this->openInstance('Teaser task', '2026-03-12', $this->school);
+        $task->definition->update([
+            'description' => '<p>'.implode(' ', $words).'</p>',
+        ]);
+        $task->load(['definition', 'targetRole']);
+
+        $html = (new ReminderDigestMail(
+            $this->user,
+            [$task],
+            [],
+            '2026-03-10',
+            false,
+        ))->render();
+
+        $expectedTeaser = implode(' ', array_slice($words, 0, 20)).'...';
+        $this->assertStringContainsString($expectedTeaser, $html);
+        $this->assertStringNotContainsString('word21', $html);
+        $this->assertStringNotContainsString('<p>'.implode(' ', $words).'</p>', $html);
+    }
+
     public function test_school_status_section_included_when_viewer_and_other_role_has_tasks(): void
     {
         $viewerRole = Role::factory()->schoolViewer()->create(['name' => 'Status Watcher']);
@@ -380,6 +407,27 @@ class DailyHtmlDigestTest extends TestCase
             ->get(route('school.my-tasks'))
             ->assertOk()
             ->assertSee('Mar 05, 2026', false);
+    }
+
+    public function test_my_tasks_shows_twenty_word_description_teaser(): void
+    {
+        $words = [];
+        for ($i = 1; $i <= 25; $i++) {
+            $words[] = 'alpha'.$i;
+        }
+
+        $task = $this->openInstance('List teaser', '2026-03-12', $this->school);
+        $task->definition->update([
+            'description' => '<p><strong>'.implode(' ', $words).'</strong></p>',
+        ]);
+
+        $expectedTeaser = implode(' ', array_slice($words, 0, 20)).'...';
+
+        $this->actingAs($this->user)
+            ->get(route('school.my-tasks'))
+            ->assertOk()
+            ->assertSee($expectedTeaser, false)
+            ->assertDontSee('alpha21', false);
     }
 
     private function openInstance(

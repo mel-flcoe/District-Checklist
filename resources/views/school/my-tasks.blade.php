@@ -33,6 +33,7 @@
                                     · {{ $task['progress']['completed'] }}/{{ $task['progress']['required'] }} done
                                 @endif
                             </div>
+                            @include('partials.task-description-teaser', ['teaser' => $task['description_teaser'] ?? ''])
                             @include('partials.task-weblinks-inline', ['weblinks' => $task['weblinks'] ?? []])
                         </td>
                         <td>{{ $task['school']['name'] ?? '—' }}</td>
