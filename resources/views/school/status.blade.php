@@ -20,7 +20,7 @@
 
     @if ($schools->count() > 1)
         <form method="get" action="{{ route('school.status') }}" style="margin:1rem 0 1.25rem;">
-            <label for="school_id" style="font-weight:600;margin-right:0.5rem;">School</label>
+            <label for="school_id" style="font-weight:600;display:block;margin-bottom:0.35rem;">School</label>
             <select id="school_id" name="school_id" onchange="this.form.submit()">
                 <option value="">All my schools</option>
                 @foreach ($schools as $school)
@@ -35,40 +35,42 @@
     @if ($tasks->isEmpty())
         <p class="muted">No task instances for this view yet.</p>
     @else
-        <table class="dc-table">
-            <thead>
-                <tr>
-                    <th>Task</th>
-                    <th>School</th>
-                    <th>Due</th>
-                    <th>Origin</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($tasks as $task)
-                    <tr class="row-{{ $task['display_status'] }}">
-                        <td>
-                            <a class="dc-link" href="{{ route('school.tasks.show', $task['id']) }}"><strong>{{ $task['title'] }}</strong></a>
-                            <div class="muted" style="font-size:0.85rem;">
-                                {{ ucfirst($task['completion_mode']) }}
-                                @if ($task['progress'])
-                                    · {{ $task['progress']['completed'] }}/{{ $task['progress']['required'] }}
-                                @endif
-                                @if (! $task['can_edit'] && $task['origin'] === 'district')
-                                    · district (read-only)
-                                @endif
-                            </div>
-                            @include('partials.task-description-teaser', ['teaser' => $task['description_teaser'] ?? ''])
-                            @include('partials.task-weblinks-inline', ['weblinks' => $task['weblinks'] ?? []])
-                        </td>
-                        <td>{{ $task['school']['name'] ?? '—' }}</td>
-                        <td>{{ $task['due_date'] }}</td>
-                        <td>{{ ucfirst($task['origin']) }}</td>
-                        <td><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
+        <div class="dc-table-wrap">
+            <table class="dc-table dc-table--stack">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>School</th>
+                        <th>Due</th>
+                        <th>Origin</th>
+                        <th>Status</th>
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach ($tasks as $task)
+                        <tr class="row-{{ $task['display_status'] }}">
+                            <td data-label="Task">
+                                <a class="dc-link" href="{{ route('school.tasks.show', $task['id']) }}"><strong>{{ $task['title'] }}</strong></a>
+                                <div class="muted" style="font-size:0.85rem;">
+                                    {{ ucfirst($task['completion_mode']) }}
+                                    @if ($task['progress'])
+                                        · {{ $task['progress']['completed'] }}/{{ $task['progress']['required'] }}
+                                    @endif
+                                    @if (! $task['can_edit'] && $task['origin'] === 'district')
+                                        · district (read-only)
+                                    @endif
+                                </div>
+                                @include('partials.task-description-teaser', ['teaser' => $task['description_teaser'] ?? ''])
+                                @include('partials.task-weblinks-inline', ['weblinks' => $task['weblinks'] ?? []])
+                            </td>
+                            <td data-label="School">{{ $task['school']['name'] ?? '—' }}</td>
+                            <td data-label="Due">{{ $task['due_date'] }}</td>
+                            <td data-label="Origin">{{ ucfirst($task['origin']) }}</td>
+                            <td data-label="Status"><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     @endif
 @endsection

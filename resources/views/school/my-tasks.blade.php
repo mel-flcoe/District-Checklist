@@ -12,44 +12,46 @@
     @if ($tasks->isEmpty())
         <p class="muted" style="margin-top:1.5rem;">No open tasks need your action right now.</p>
     @else
-        <table class="dc-table" style="margin-top:1.25rem;">
-            <thead>
-                <tr>
-                    <th>Task</th>
-                    <th>School</th>
-                    <th>Due</th>
-                    <th>Status</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($tasks as $task)
-                    <tr class="row-{{ $task['display_status'] }}">
-                        <td>
-                            <a class="dc-link" href="{{ route('school.tasks.show', $task['id']) }}"><strong>{{ $task['title'] }}</strong></a>
-                            <div class="muted" style="font-size:0.85rem;margin-top:0.2rem;">
-                                {{ ucfirst($task['completion_mode']) }} · {{ ucfirst($task['origin']) }}
-                                @if ($task['progress'])
-                                    · {{ $task['progress']['completed'] }}/{{ $task['progress']['required'] }} done
-                                @endif
-                            </div>
-                            @include('partials.task-description-teaser', ['teaser' => $task['description_teaser'] ?? ''])
-                            @include('partials.task-weblinks-inline', ['weblinks' => $task['weblinks'] ?? []])
-                        </td>
-                        <td>{{ $task['school']['name'] ?? '—' }}</td>
-                        <td>{{ $task['due_date'] }}</td>
-                        <td><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
-                        <td>
-                            @if ($task['can_complete'])
-                                <form method="post" action="{{ route('school.tasks.complete', $task['id']) }}">
-                                    @csrf
-                                    <button class="dc-btn" type="submit">Complete</button>
-                                </form>
-                            @endif
-                        </td>
+        <div class="dc-table-wrap">
+            <table class="dc-table dc-table--stack">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>School</th>
+                        <th>Due</th>
+                        <th>Status</th>
+                        <th></th>
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach ($tasks as $task)
+                        <tr class="row-{{ $task['display_status'] }}">
+                            <td data-label="Task">
+                                <a class="dc-link" href="{{ route('school.tasks.show', $task['id']) }}"><strong>{{ $task['title'] }}</strong></a>
+                                <div class="muted" style="font-size:0.85rem;margin-top:0.2rem;">
+                                    {{ ucfirst($task['completion_mode']) }} · {{ ucfirst($task['origin']) }}
+                                    @if ($task['progress'])
+                                        · {{ $task['progress']['completed'] }}/{{ $task['progress']['required'] }} done
+                                    @endif
+                                </div>
+                                @include('partials.task-description-teaser', ['teaser' => $task['description_teaser'] ?? ''])
+                                @include('partials.task-weblinks-inline', ['weblinks' => $task['weblinks'] ?? []])
+                            </td>
+                            <td data-label="School">{{ $task['school']['name'] ?? '—' }}</td>
+                            <td data-label="Due">{{ $task['due_date'] }}</td>
+                            <td data-label="Status"><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
+                            <td data-label="">
+                                @if ($task['can_complete'])
+                                    <form method="post" action="{{ route('school.tasks.complete', $task['id']) }}">
+                                        @csrf
+                                        <button class="dc-btn" type="submit">Complete</button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     @endif
 @endsection

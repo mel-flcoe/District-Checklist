@@ -33,49 +33,51 @@
         ]),
     ])
 
-    <table class="dc-table" style="margin-top:1.25rem;">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Code</th>
-                <th>Manager</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($schools as $school)
+    <div class="dc-table-wrap" role="region" aria-label="Schools" tabindex="0">
+        <table class="dc-table dc-table--stack">
+            <thead>
                 <tr>
-                    <td>
-                        <a
-                            class="dc-school-name @if ($school->is_active) dc-school-name--active @endif"
-                            href="{{ route('admin.schools.show', $school) }}"
-                        >{{ $school->name }}</a>
-                    </td>
-                    <td>{{ $school->code ?: '—' }}</td>
-                    <td>{{ $school->manager?->display_name ?: '—' }}</td>
-                    <td style="white-space:nowrap;">
-                        <a class="dc-link" href="{{ route('admin.schools.show', $school) }}">View</a>
-                        @if ($canEditAdmin)
-                            ·
-                            <a class="dc-link" href="{{ route('admin.schools.edit', $school) }}">Edit</a>
-                        @endif
-                        ·
-                        <a class="dc-link" href="{{ route('admin.schools.print', $school) }}">Print</a>
-                        @if ($canEditAdmin && $school->is_active)
-                            ·
-                            <form method="post" action="{{ route('admin.schools.destroy', $school) }}" style="display:inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
-                            </form>
-                        @endif
-                    </td>
+                    <th>Name</th>
+                    <th>Code</th>
+                    <th>Manager</th>
+                    <th></th>
                 </tr>
-            @empty
-                <tr>
-                    <td colspan="4" class="muted">No schools to show.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @forelse ($schools as $school)
+                    <tr>
+                        <td data-label="Name">
+                            <a
+                                class="dc-school-name @if ($school->is_active) dc-school-name--active @endif"
+                                href="{{ route('admin.schools.show', $school) }}"
+                            >{{ $school->name }}</a>
+                        </td>
+                        <td data-label="Code">{{ $school->code ?: '—' }}</td>
+                        <td data-label="Manager">{{ $school->manager?->display_name ?: '—' }}</td>
+                        <td data-label="Actions" style="white-space:nowrap;">
+                            <a class="dc-link" href="{{ route('admin.schools.show', $school) }}">View</a>
+                            @if ($canEditAdmin)
+                                ·
+                                <a class="dc-link" href="{{ route('admin.schools.edit', $school) }}">Edit</a>
+                            @endif
+                            ·
+                            <a class="dc-link" href="{{ route('admin.schools.print', $school) }}">Print</a>
+                            @if ($canEditAdmin && $school->is_active)
+                                ·
+                                <form method="post" action="{{ route('admin.schools.destroy', $school) }}" style="display:inline;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
+                                </form>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="muted">No schools to show.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 @endsection

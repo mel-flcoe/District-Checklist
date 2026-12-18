@@ -49,7 +49,7 @@
     @if (empty($grid['task_titles']) || $grid['schools']->isEmpty())
         <p class="muted">No task instances to show yet.</p>
     @else
-        <div class="status-grid-wrap">
+        <div class="status-grid-wrap" role="region" aria-label="Schools by tasks status grid" tabindex="0">
             <table class="dc-table status-grid">
                 <thead>
                     <tr>

@@ -105,22 +105,24 @@
         </p>
 
         @if (! empty($result['errors']))
-            <table class="dc-table" style="margin-top:0.75rem;">
-                <thead>
-                    <tr>
-                        <th>Row</th>
-                        <th>Error</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($result['errors'] as $error)
+            <div class="dc-table-wrap">
+                <table class="dc-table dc-table--stack">
+                    <thead>
                         <tr>
-                            <td>{{ $error['row'] }}</td>
-                            <td>{{ $error['message'] }}</td>
+                            <th>Row</th>
+                            <th>Error</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach ($result['errors'] as $error)
+                            <tr>
+                                <td data-label="Row">{{ $error['row'] }}</td>
+                                <td data-label="Error">{{ $error['message'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         @else
             <p class="muted">No row errors.</p>
         @endif

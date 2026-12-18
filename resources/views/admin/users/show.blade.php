@@ -80,47 +80,49 @@
         'toggleParams' => ['user' => $user],
     ])
 
-    <table class="dc-table" style="margin-top:1rem;">
-        <thead>
-            <tr>
-                <th>Role</th>
-                <th>Scope</th>
-                <th>School</th>
-                <th>Active</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($assignments as $assignment)
+    <div class="dc-table-wrap" role="region" aria-label="Role assignments" tabindex="0">
+        <table class="dc-table dc-table--stack">
+            <thead>
                 <tr>
-                    <td>{{ $assignment->role?->name }}</td>
-                    <td>{{ $assignment->role?->scope }}</td>
-                    <td>{{ $assignment->school?->name ?? '—' }}</td>
-                    <td>{{ $assignment->is_active ? 'Yes' : 'No' }}</td>
-                    <td style="white-space:nowrap;">
-                        @if ($canEditAdmin)
-                            <a class="dc-link" href="{{ route('admin.assignments.edit', ['assignment' => $assignment, 'return_to' => route('admin.users.show', $user, false)]) }}">Edit</a>
-                            @if ($assignment->is_active)
-                                ·
-                                <form method="post" action="{{ route('admin.assignments.destroy', $assignment) }}" style="display:inline;">
-                                    @csrf
-                                    @method('DELETE')
-                                    <input type="hidden" name="return_to" value="{{ route('admin.users.show', $user, false) }}">
-                                    <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Disable</button>
-                                </form>
+                    <th>Role</th>
+                    <th>Scope</th>
+                    <th>School</th>
+                    <th>Active</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($assignments as $assignment)
+                    <tr>
+                        <td data-label="Role">{{ $assignment->role?->name }}</td>
+                        <td data-label="Scope">{{ $assignment->role?->scope }}</td>
+                        <td data-label="School">{{ $assignment->school?->name ?? '—' }}</td>
+                        <td data-label="Active">{{ $assignment->is_active ? 'Yes' : 'No' }}</td>
+                        <td data-label="Actions" style="white-space:nowrap;">
+                            @if ($canEditAdmin)
+                                <a class="dc-link" href="{{ route('admin.assignments.edit', ['assignment' => $assignment, 'return_to' => route('admin.users.show', $user, false)]) }}">Edit</a>
+                                @if ($assignment->is_active)
+                                    ·
+                                    <form method="post" action="{{ route('admin.assignments.destroy', $assignment) }}" style="display:inline;">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="return_to" value="{{ route('admin.users.show', $user, false) }}">
+                                        <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Disable</button>
+                                    </form>
+                                @endif
+                            @else
+                                <span class="muted">View only</span>
                             @endif
-                        @else
-                            <span class="muted">View only</span>
-                        @endif
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="5" class="muted">No roles to show.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="muted">No roles to show.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
     @include('admin.users.partials.exclusive-flags')
 @endsection
