@@ -56,6 +56,8 @@ Route::middleware('auth')->prefix('school')->name('school.')->group(function () 
     Route::get('/tasks/{taskInstance}', [MyTasksController::class, 'show'])->name('tasks.show');
     Route::post('/tasks/{taskInstance}/complete', [MyTasksController::class, 'complete'])
         ->name('tasks.complete');
+    Route::post('/tasks/{taskInstance}/reopen', [MyTasksController::class, 'reopen'])
+        ->name('tasks.reopen');
 });
 
 Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -67,6 +69,8 @@ Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->
     Route::resource('tasks', TaskDefinitionController::class)
         ->except(['show'])
         ->parameters(['tasks' => 'task']);
+    Route::post('/tasks/{task}/instances/clear', [TaskDefinitionController::class, 'clearInstances'])
+        ->name('tasks.instances.clear');
 
     Route::resource('articles', AdminArticleController::class)
         ->except(['show'])

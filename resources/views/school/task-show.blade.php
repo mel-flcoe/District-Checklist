@@ -24,9 +24,23 @@
     ])
 
     @if ($task['can_complete'])
-        <form method="post" action="{{ route('school.tasks.complete', $task['id']) }}" style="margin-top:1.25rem;">
-            @csrf
-            <button class="dc-btn" type="submit">Mark complete</button>
-        </form>
+        <div style="margin-top:1.25rem;">
+            @include('partials.task-confirm-form', [
+                'action' => route('school.tasks.complete', $task['id']),
+                'buttonLabel' => 'Mark complete',
+                'confirmMessage' => 'Mark “'.$task['title'].'” complete?',
+            ])
+        </div>
+    @endif
+
+    @if ($task['can_reopen'])
+        <div style="margin-top:1.25rem;">
+            @include('partials.task-confirm-form', [
+                'action' => route('school.tasks.reopen', $task['id']),
+                'buttonLabel' => 'Mark not completed',
+                'buttonClass' => 'dc-btn secondary',
+                'confirmMessage' => 'Mark “'.$task['title'].'” as not completed?',
+            ])
+        </div>
     @endif
 @endsection

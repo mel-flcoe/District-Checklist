@@ -125,15 +125,60 @@ class UserAuthorization
             return false;
         }
 
-        if ($user->is_district_manager) {
-            return true;
-        }
-
         if ($instance->instance_status !== 'open') {
             return false;
         }
 
+        if ($user->is_district_manager) {
+            return true;
+        }
+
         return $this->hasMatchingTargetAssignment($user, $instance, requireCompleteOwn: true);
+    }
+
+    /**
+     * Whether the user may mark a completion as not completed (reopen).
+     */
+    public function canReopenInstance(User $user, TaskInstance $instance): bool
+    {
+        if ($user->is_disabled) {
+            return false;
+        }
+
+        if ($instance->instance_status === 'cancelled') {
+            return false;
+        }
+
+        $completions = $instance->relationLoaded('completions')
+            ? $instance->completions
+            : $instance->completions()->get();
+
+        if ($instance->completion_mode === 'school') {
+            $hasSchoolCompletion = $completions->contains(
+                fn ($completion) => $completion->assignee_id === null
+            );
+
+            if (! $hasSchoolCompletion) {
+                return false;
+            }
+
+            if ($user->is_district_manager) {
+                return true;
+            }
+
+            return $this->hasMatchingTargetAssignment($user, $instance, requireCompleteOwn: true);
+        }
+
+        $hasOwnCompletion = $completions->contains(
+            fn ($completion) => (int) $completion->assignee_id === (int) $user->id
+        );
+
+        if ($user->is_district_manager) {
+            return $hasOwnCompletion || $completions->isNotEmpty();
+        }
+
+        return $hasOwnCompletion
+            && $this->hasMatchingTargetAssignment($user, $instance, requireCompleteOwn: true);
     }
 
     public function canViewSchoolStatus(User $user, ?int $schoolId = null): bool

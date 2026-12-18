@@ -44,6 +44,7 @@
                         <th>Due</th>
                         <th>Origin</th>
                         <th>Status</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -67,6 +68,16 @@
                             <td data-label="Due">{{ $task['due_date'] }}</td>
                             <td data-label="Origin">{{ ucfirst($task['origin']) }}</td>
                             <td data-label="Status"><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
+                            <td data-label="">
+                                @if ($task['can_reopen'])
+                                    @include('partials.task-confirm-form', [
+                                        'action' => route('school.tasks.reopen', $task['id']),
+                                        'buttonLabel' => 'Mark not completed',
+                                        'buttonClass' => 'dc-btn secondary',
+                                        'confirmMessage' => 'Mark “'.$task['title'].'” as not completed?',
+                                    ])
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
