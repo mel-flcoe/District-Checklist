@@ -12,44 +12,46 @@
         @endif
     </div>
 
-    <table class="dc-table" style="margin-top:1.25rem;">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Scope</th>
-                <th>Complete</th>
-                <th>View school</th>
-                <th>Create tasks</th>
-                <th>Active</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach ($roles as $role)
+    <div class="dc-table-wrap" role="region" aria-label="Roles" tabindex="0">
+        <table class="dc-table">
+            <thead>
                 <tr>
-                    <td><strong>{{ $role->name }}</strong></td>
-                    <td>{{ $role->scope }}</td>
-                    <td>{{ $role->can_complete_own ? 'Yes' : 'No' }}</td>
-                    <td>{{ $role->can_view_school_status ? 'Yes' : 'No' }}</td>
-                    <td>{{ $role->can_create_school_tasks ? 'Yes' : 'No' }}</td>
-                    <td>{{ $role->is_active ? 'Yes' : 'No' }}</td>
-                    <td style="white-space:nowrap;">
-                        @if ($canEditAdmin)
-                            <a class="dc-link" href="{{ route('admin.roles.edit', $role) }}">Edit</a>
-                            @if ($role->is_active)
-                                ·
-                                <form method="post" action="{{ route('admin.roles.destroy', $role) }}" style="display:inline;">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
-                                </form>
-                            @endif
-                        @else
-                            <span class="muted">View only</span>
-                        @endif
-                    </td>
+                    <th>Name</th>
+                    <th>Scope</th>
+                    <th>Complete</th>
+                    <th>View school</th>
+                    <th>Create tasks</th>
+                    <th>Active</th>
+                    <th></th>
                 </tr>
-            @endforeach
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach ($roles as $role)
+                    <tr>
+                        <td><strong>{{ $role->name }}</strong></td>
+                        <td>{{ $role->scope }}</td>
+                        <td>{{ $role->can_complete_own ? 'Yes' : 'No' }}</td>
+                        <td>{{ $role->can_view_school_status ? 'Yes' : 'No' }}</td>
+                        <td>{{ $role->can_create_school_tasks ? 'Yes' : 'No' }}</td>
+                        <td>{{ $role->is_active ? 'Yes' : 'No' }}</td>
+                        <td style="white-space:nowrap;">
+                            @if ($canEditAdmin)
+                                <a class="dc-link" href="{{ route('admin.roles.edit', $role) }}">Edit</a>
+                                @if ($role->is_active)
+                                    ·
+                                    <form method="post" action="{{ route('admin.roles.destroy', $role) }}" style="display:inline;">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="dc-link" style="background:none;border:none;padding:0;color:var(--dc-danger);cursor:pointer;font:inherit;font-weight:600;">Deactivate</button>
+                                    </form>
+                                @endif
+                            @else
+                                <span class="muted">View only</span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
 @endsection

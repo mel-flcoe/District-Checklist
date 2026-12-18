@@ -54,7 +54,9 @@
 
 .tableWrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin-top: 0.75rem;
+  max-width: 100%;
 }
 
 .table {
@@ -81,6 +83,16 @@
 
   tr:last-child td {
     border-bottom: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .myTasks {
+    padding: 0.85rem 0.9rem 1rem;
+  }
+
+  .table {
+    min-width: 28rem;
   }
 }
 

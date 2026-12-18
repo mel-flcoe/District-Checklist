@@ -21,27 +21,29 @@
     @if ($tasks->isEmpty())
         <p class="muted">No uncompleted pending or past due tasks for this school.</p>
     @else
-        <table class="dc-table">
-            <thead>
-                <tr>
-                    <th>Task</th>
-                    <th>Due</th>
-                    <th>Status</th>
-                    <th>Mode</th>
-                    <th>Origin</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($tasks as $task)
-                    <tr class="row-{{ $task['display_status'] }}">
-                        <td>@include('admin.partials.open-task-title', ['task' => $task])</td>
-                        <td>@include('admin.partials.open-task-due', ['task' => $task])</td>
-                        <td><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
-                        <td>{{ ucfirst($task['completion_mode']) }}</td>
-                        <td>{{ ucfirst($task['origin']) }}</td>
+        <div class="dc-table-wrap">
+            <table class="dc-table dc-table--stack">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Due</th>
+                        <th>Status</th>
+                        <th>Mode</th>
+                        <th>Origin</th>
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach ($tasks as $task)
+                        <tr class="row-{{ $task['display_status'] }}">
+                            <td data-label="Task">@include('admin.partials.open-task-title', ['task' => $task])</td>
+                            <td data-label="Due">@include('admin.partials.open-task-due', ['task' => $task])</td>
+                            <td data-label="Status"><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
+                            <td data-label="Mode">{{ ucfirst($task['completion_mode']) }}</td>
+                            <td data-label="Origin">{{ ucfirst($task['origin']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     @endif
 @endsection

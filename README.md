@@ -4,6 +4,8 @@ Laravel PHP app for flcoe.org: Microsoft 365 / Entra ID SSO, MySQL `dc_*` tables
 
 The app is the **system of record** for users and schools. **`dc_user` does not store an Entra object ID** — after OIDC or API JWT validation, principals are matched by **email** (or email-shaped UPN). District Admin and District View are **app-managed** flags on `dc_user`. A user cannot have both.
 
+**Standing UI requirement:** the product must stay **mobile-friendly and responsive** across task screens, article/digest pages, digest emails (Outlook + mobile HTML), and admin screens. See [`docs/district-checklist-introduction.md`](docs/district-checklist-introduction.md). In-repo docs are the source of truth for PRs; Project Agent Store preferences are coordinator context only.
+
 ## Requirements
 
 - PHP 8.3+
