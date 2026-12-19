@@ -10,5 +10,9 @@
     @if ($canEditAdmin ?? false)
         <a href="{{ route('admin.import.index') }}" @class(['active' => request()->routeIs('admin.import.*')])>Import/Export</a>
     @endif
+    @if ($canViewActivityLogs ?? false)
+        <a href="{{ route('admin.email-log.index') }}" @class(['active' => request()->routeIs('admin.email-log.*')])>Email log</a>
+        <a href="{{ route('admin.article-reads.index') }}" @class(['active' => request()->routeIs('admin.article-reads.*')])>Article reads</a>
+    @endif
 </nav>
 @include('admin.partials.readonly-banner')

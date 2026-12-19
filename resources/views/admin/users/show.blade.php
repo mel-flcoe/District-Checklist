@@ -7,7 +7,12 @@
 
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">{{ $user->first_name }} {{ $user->last_name }}</h1>
-        <a class="dc-btn secondary" href="{{ route('admin.users.index') }}">Back to users</a>
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            @if ($canViewActivityLogs ?? false)
+                <a class="dc-btn secondary" href="{{ route('admin.email-log.index', ['user_id' => $user->id]) }}">Email log</a>
+            @endif
+            <a class="dc-btn secondary" href="{{ route('admin.users.index') }}">Back to users</a>
+        </div>
     </div>
     <p class="muted">Matched to Microsoft sign-in by email only — no Entra object ID is stored.</p>
 

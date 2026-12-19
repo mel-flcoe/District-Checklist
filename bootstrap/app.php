@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureDistrictAccess;
 use App\Http\Middleware\EnsureDistrictAdmin;
+use App\Http\Middleware\EnsureElevatedDistrictAdmin;
 use App\Http\Middleware\ValidateEntraJwt;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'entra.jwt' => ValidateEntraJwt::class,
             'district.admin' => EnsureDistrictAccess::class,
             'district.admin.only' => EnsureDistrictAdmin::class,
+            'district.admin.elevated' => EnsureElevatedDistrictAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

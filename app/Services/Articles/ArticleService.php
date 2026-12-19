@@ -20,6 +20,7 @@ class ArticleService
         private HtmlPasteCleaner $pasteCleaner,
         private ArticleAudience $audience,
         private ArticleSettings $settings,
+        private ArticleReadHistory $readHistory,
     ) {}
 
     /**
@@ -98,23 +99,35 @@ class ArticleService
 
     public function markRead(Article $article, User $user, ?Carbon $at = null): void
     {
-        ArticleRead::query()->updateOrCreate(
-            [
-                'article_id' => $article->id,
-                'user_id' => $user->id,
-            ],
-            [
-                'read_at' => $at ?? now(),
-            ],
-        );
+        $readAt = $at ?? now();
+
+        DB::transaction(function () use ($article, $user, $readAt): void {
+            ArticleRead::query()->updateOrCreate(
+                [
+                    'article_id' => $article->id,
+                    'user_id' => $user->id,
+                ],
+                [
+                    'read_at' => $readAt,
+                ],
+            );
+
+            $this->readHistory->recordRead($article, $user, $readAt);
+        });
     }
 
     public function markUnread(Article $article, User $user): void
     {
-        ArticleRead::query()
-            ->where('article_id', $article->id)
-            ->where('user_id', $user->id)
-            ->delete();
+        DB::transaction(function () use ($article, $user): void {
+            $deleted = ArticleRead::query()
+                ->where('article_id', $article->id)
+                ->where('user_id', $user->id)
+                ->delete();
+
+            if ($deleted > 0) {
+                $this->readHistory->recordUnread($article, $user);
+            }
+        });
     }
 
     public function isRead(Article $article, User $user): bool
@@ -181,6 +194,7 @@ class ArticleService
     {
         DB::transaction(function () use ($article): void {
             $article->reads()->delete();
+            $article->readEvents()->delete();
             $article->delete();
         });
     }

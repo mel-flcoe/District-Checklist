@@ -7,6 +7,7 @@ use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\DigestSettings;
 use App\Services\Tasks\TaskQueryService;
+use App\Services\Tasks\UserAuthorization;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -19,7 +20,56 @@ class DigestAssembler
         private TaskQueryService $tasks,
         private DigestEligibility $eligibility,
         private DigestSettings $digestSettings,
+        private UserAuthorization $authorization,
     ) {}
+
+    /**
+     * @return array{
+     *     user: User,
+     *     digest_date: string,
+     *     outcome: 'send'|'skipped',
+     *     skip_reason: ?string,
+     *     digest: array{
+     *         user: User,
+     *         digest_date: string,
+     *         own_tasks: list<TaskInstance>,
+     *         school_status_tasks: list<TaskInstance>,
+     *         has_past_due: bool
+     *     }|null
+     * }
+     */
+    public function evaluateForUser(User $user, ?CarbonInterface $today = null): array
+    {
+        $today = ($today ?? now($this->digestSettings->timezone()))->copy()->startOfDay();
+        $digestDate = $today->toDateString();
+
+        if ($user->is_disabled) {
+            return $this->skipped($user, $digestDate, DigestSkipReason::DISABLED);
+        }
+
+        $alreadySent = DigestSendLog::query()
+            ->where('user_id', $user->id)
+            ->whereDate('digest_date', $digestDate)
+            ->exists();
+
+        if ($alreadySent) {
+            return $this->skipped($user, $digestDate, DigestSkipReason::ALREADY_SENT);
+        }
+
+        $digest = $this->buildDigest($user, $today, $digestDate);
+
+        if ($digest === null) {
+            return $this->skipped($user, $digestDate, $this->skipReasonWhenNoLines($user, $today));
+        }
+
+        return [
+            'user' => $user,
+            'digest_date' => $digestDate,
+            'outcome' => 'send',
+            'skip_reason' => null,
+            'digest' => $digest,
+        ];
+    }
 
     /**
      * @return array{
@@ -32,22 +82,34 @@ class DigestAssembler
      */
     public function assembleForUser(User $user, ?CarbonInterface $today = null): ?array
     {
-        if ($user->is_disabled) {
-            return null;
-        }
+        return $this->evaluateForUser($user, $today)['digest'];
+    }
 
-        $today = ($today ?? now($this->digestSettings->timezone()))->copy()->startOfDay();
-        $digestDate = $today->toDateString();
+    /**
+     * @return Collection<int, array{user: User, digest_date: string, own_tasks: list<TaskInstance>, school_status_tasks: list<TaskInstance>, has_past_due: bool}>
+     */
+    public function assembleAll(?CarbonInterface $today = null): Collection
+    {
+        return User::query()
+            ->active()
+            ->orderBy('id')
+            ->get()
+            ->map(fn (User $user) => $this->assembleForUser($user, $today))
+            ->filter()
+            ->values();
+    }
 
-        $alreadySent = DigestSendLog::query()
-            ->where('user_id', $user->id)
-            ->whereDate('digest_date', $digestDate)
-            ->exists();
-
-        if ($alreadySent) {
-            return null;
-        }
-
+    /**
+     * @return array{
+     *     user: User,
+     *     digest_date: string,
+     *     own_tasks: list<TaskInstance>,
+     *     school_status_tasks: list<TaskInstance>,
+     *     has_past_due: bool
+     * }|null
+     */
+    private function buildDigest(User $user, CarbonInterface $today, string $digestDate): ?array
+    {
         $ownTasks = $this->eligibleOwnTasks($user, $today);
         $schoolStatusTasks = $this->sortTasks(
             collect($this->tasks->digestSchoolStatusTasks($user, $today))
@@ -71,17 +133,107 @@ class DigestAssembler
     }
 
     /**
-     * @return Collection<int, array{user: User, digest_date: string, own_tasks: list<TaskInstance>, school_status_tasks: list<TaskInstance>, has_past_due: bool}>
+     * @return array{
+     *     user: User,
+     *     digest_date: string,
+     *     outcome: 'skipped',
+     *     skip_reason: string,
+     *     digest: null
+     * }
      */
-    public function assembleAll(?CarbonInterface $today = null): Collection
+    private function skipped(User $user, string $digestDate, string $reason): array
     {
-        return User::query()
-            ->active()
-            ->orderBy('id')
-            ->get()
-            ->map(fn (User $user) => $this->assembleForUser($user, $today))
-            ->filter()
-            ->values();
+        return [
+            'user' => $user,
+            'digest_date' => $digestDate,
+            'outcome' => 'skipped',
+            'skip_reason' => $reason,
+            'digest' => null,
+        ];
+    }
+
+    private function skipReasonWhenNoLines(User $user, CarbonInterface $today): string
+    {
+        $openOwn = $this->tasks->myCompletableTasks($user);
+        $hasOwnOutsideWindow = $openOwn->contains(
+            fn (TaskInstance $task) => $task->due_date
+                && ! $this->eligibility->isEligible($task->due_date, $today),
+        );
+
+        if ($hasOwnOutsideWindow) {
+            return DigestSkipReason::DUE_DATE_OUTSIDE_WINDOW;
+        }
+
+        if ($this->hasSchoolStatusOutsideWindow($user, $today)) {
+            return DigestSkipReason::DUE_DATE_OUTSIDE_WINDOW;
+        }
+
+        if ($this->hasRoleOrSchoolMismatch($user)) {
+            return DigestSkipReason::ROLE_OR_SCHOOL_MISMATCH;
+        }
+
+        return DigestSkipReason::NO_QUALIFYING_TASKS;
+    }
+
+    private function hasSchoolStatusOutsideWindow(User $user, CarbonInterface $today): bool
+    {
+        $caps = $this->authorization->capabilities($user);
+        if (! $caps['can_view_school_status'] && ! $user->seesAllSchools()) {
+            return false;
+        }
+
+        return $this->tasks->schoolStatusTasks($user)
+            ->contains(function (TaskInstance $instance) use ($user, $today) {
+                if ($instance->instance_status !== 'open') {
+                    return false;
+                }
+
+                if (! $instance->due_date || $this->eligibility->isEligible($instance->due_date, $today)) {
+                    return false;
+                }
+
+                return ! $this->authorization->canCompleteInstance($user, $instance);
+            });
+    }
+
+    private function hasRoleOrSchoolMismatch(User $user): bool
+    {
+        $roleIds = [];
+
+        foreach ($this->authorization->activeAssignments($user) as $assignment) {
+            $role = $assignment->role;
+            if (! $role || ! $role->can_complete_own) {
+                continue;
+            }
+
+            $roleIds[] = (int) $role->id;
+        }
+
+        if ($roleIds === []) {
+            return false;
+        }
+
+        $openForRoles = TaskInstance::query()
+            ->where('instance_status', 'open')
+            ->whereIn('target_role_id', array_values(array_unique($roleIds)))
+            ->get();
+
+        if ($openForRoles->isEmpty()) {
+            return false;
+        }
+
+        $hasMatched = false;
+        $hasUnmatched = false;
+
+        foreach ($openForRoles as $instance) {
+            if ($this->authorization->hasMatchingTargetAssignment($user, $instance, requireCompleteOwn: true)) {
+                $hasMatched = true;
+            } else {
+                $hasUnmatched = true;
+            }
+        }
+
+        return $hasUnmatched && ! $hasMatched;
     }
 
     /**

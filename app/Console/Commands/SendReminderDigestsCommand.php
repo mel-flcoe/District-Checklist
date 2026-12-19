@@ -19,7 +19,7 @@ class SendReminderDigestsCommand extends Command
 {
     protected $signature = 'dc:send-reminder-digests
                             {--date= : Digest calendar date (Y-m-d) in America/New_York; defaults to today}
-                            {--dry-run : Assemble digests without sending mail or writing dc_notification_log}';
+                            {--dry-run : Assemble digests without sending mail or writing send or email logs}';
 
     protected $description = 'Send daily HTML task digests per user per school';
 
@@ -38,11 +38,13 @@ class SendReminderDigestsCommand extends Command
 
         $verb = $dryRun ? 'Would send' : 'Sent';
         $this->info(sprintf(
-            '%s %d digest email(s) covering %d task line(s) for %s.',
+            '%s %d digest email(s) covering %d task line(s) for %s (%d skipped, %d failed).',
             $verb,
             $result['emails'],
             $result['lines'],
             $today->toDateString(),
+            $result['skipped'],
+            $result['failed'],
         ));
 
         return self::SUCCESS;
