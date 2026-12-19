@@ -7,7 +7,12 @@
 
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">{{ $user->first_name }} {{ $user->last_name }}</h1>
-        <a class="dc-btn secondary" href="{{ route('admin.users.index') }}">Back to users</a>
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            @if (($canSendManualUserNotification ?? false) && ! $user->is_disabled)
+                <a class="dc-btn" href="{{ route('admin.notifications.create', ['user' => $user->id]) }}">Send notification</a>
+            @endif
+            <a class="dc-btn secondary" href="{{ route('admin.users.index') }}">Back to users</a>
+        </div>
     </div>
     <p class="muted">Matched to Microsoft sign-in by email only — no Entra object ID is stored.</p>
 

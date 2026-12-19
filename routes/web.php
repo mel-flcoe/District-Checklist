@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Admin\ArticleImageController;
 use App\Http\Controllers\Admin\CsvImportController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ManualUserNotificationController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolReportController;
@@ -89,6 +90,13 @@ Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->
 
     Route::get('/branding', fn () => redirect()->route('admin.settings.edit'))->name('branding.edit');
     Route::put('/branding', [SettingsController::class, 'update'])->name('branding.update');
+});
+
+Route::middleware(['auth', 'district.elevated-admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/notifications/create', [ManualUserNotificationController::class, 'create'])->name('notifications.create');
+    Route::post('/notifications/review', [ManualUserNotificationController::class, 'review'])->name('notifications.review');
+    Route::get('/notifications/confirm', [ManualUserNotificationController::class, 'confirm'])->name('notifications.confirm');
+    Route::post('/notifications', [ManualUserNotificationController::class, 'send'])->name('notifications.send');
 });
 
 Route::middleware(['auth', 'district.admin.only'])->prefix('admin')->name('admin.')->group(function () {

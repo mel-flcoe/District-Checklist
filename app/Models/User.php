@@ -115,6 +115,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Elevated District Admin may send a one-off email to one user.
+     */
+    public function canSendManualUserNotification(): bool
+    {
+        return $this->canAssignDistrictAdmin();
+    }
+
+    /**
      * District Manager, District Admin, and District View see every school on status boards.
      */
     public function seesAllSchools(): bool
