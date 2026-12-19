@@ -8,7 +8,7 @@ use App\Services\Tasks\UserAuthorization;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Resolves which published articles a user may see by audience (all users or role).
+ * Resolves which published articles a user may see by audience (all users or selected roles).
  */
 class ArticleAudience
 {
@@ -33,7 +33,10 @@ class ArticleAudience
                 if ($roleIds !== []) {
                     $query->orWhere(function (Builder $roleQuery) use ($roleIds): void {
                         $roleQuery->where('audience', Article::AUDIENCE_ROLE)
-                            ->whereIn('audience_role_id', $roleIds);
+                            ->whereHas(
+                                'audienceRoles',
+                                fn (Builder $roles) => $roles->whereIn('dc_role.id', $roleIds)
+                            );
                     });
                 }
             });
@@ -50,8 +53,16 @@ class ArticleAudience
         }
 
         $roleIds = $this->authorization->capabilities($user)['role_ids'];
+        if ($roleIds === []) {
+            return false;
+        }
 
-        return $article->audience_role_id !== null
-            && in_array((int) $article->audience_role_id, $roleIds, true);
+        $article->loadMissing('audienceRoles');
+
+        return $article->audienceRoles
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->intersect($roleIds)
+            ->isNotEmpty();
     }
 }
