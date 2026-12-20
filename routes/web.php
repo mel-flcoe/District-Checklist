@@ -45,7 +45,6 @@ Route::post('/logout', [EntraOidcController::class, 'logout'])
 Route::middleware('auth')->group(function () {
     Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');
     Route::get('/articles/{article}', [ArticleController::class, 'show'])->name('articles.show');
-    Route::post('/articles/{article}/read', [ArticleController::class, 'markRead'])->name('articles.read');
     Route::post('/articles/{article}/unread', [ArticleController::class, 'markUnread'])->name('articles.unread');
 });
 

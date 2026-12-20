@@ -61,7 +61,7 @@
 
         <section id="dc-home-articles" class="dc-home-panel">
             <h1 style="margin:0 0 0.35rem;font-size:1.35rem;">Unread articles</h1>
-            <p class="muted" style="margin:0 0 1rem;">New items for you. Open an article or mark it read.</p>
+            <p class="muted" style="margin:0 0 1rem;">New items for you. Open an article to read it.</p>
 
             @if (empty($articles))
                 <p class="muted">No unread articles.</p>
@@ -70,7 +70,9 @@
                     <div class="dc-home-item dc-article-unread">
                         <div class="dc-home-article-row">
                             @if ($row['thumbnail_url'])
-                                <img src="{{ $row['thumbnail_url'] }}" alt="" class="dc-home-thumb">
+                                <a class="dc-home-thumb-link" href="{{ $row['url'] }}" aria-label="{{ $row['title'] }}">
+                                    <img src="{{ $row['thumbnail_url'] }}" alt="" class="dc-home-thumb">
+                                </a>
                             @endif
                             <div>
                                 <a class="dc-link" href="{{ $row['url'] }}"><strong>{{ $row['title'] }}</strong></a>
@@ -78,13 +80,6 @@
                                     <p class="muted" style="margin:0.25rem 0 0;font-size:0.9rem;line-height:1.4;">{{ $row['teaser'] }}</p>
                                 @endif
                             </div>
-                        </div>
-                        <div class="dc-home-item-actions">
-                            <a class="dc-btn" href="{{ $row['url'] }}">Open</a>
-                            <form method="post" action="{{ route('articles.read', $row['id']) }}">
-                                @csrf
-                                <button class="dc-btn secondary" type="submit">Mark read</button>
-                            </form>
                         </div>
                     </div>
                 @endforeach
@@ -162,15 +157,28 @@
                 gap: 0.75rem;
                 align-items: start;
             }
+            .dc-home-thumb-link {
+                display: block;
+                flex-shrink: 0;
+                line-height: 0;
+            }
             .dc-home-thumb {
-                width: 3.5rem;
-                height: 3.5rem;
+                width: 6.75rem;
+                height: 6.75rem;
                 object-fit: cover;
                 border-radius: 6px;
                 border: 1px solid var(--dc-border);
+                flex-shrink: 0;
             }
+            .dc-home-article-row > div { min-width: 0; }
             @media (max-width: 860px) {
                 .dc-home-grid { grid-template-columns: 1fr; }
+            }
+            @media (max-width: 640px) {
+                .dc-home-thumb {
+                    width: 5.75rem;
+                    height: 5.75rem;
+                }
             }
         </style>
     @endpush
