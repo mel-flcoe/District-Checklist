@@ -38,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with('canEditAdmin', $user?->canEditDistrictAdmin() ?? false);
             $view->with('canAssignDistrictAdmin', $user?->canAssignDistrictAdmin() ?? false);
             $view->with('canViewActivityLogs', $user?->canViewActivityLogs() ?? false);
+            $view->with('canSendManualUserNotification', $user?->canSendManualUserNotification() ?? false);
         });
     }
 }

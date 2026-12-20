@@ -50,7 +50,7 @@ class ArticleReadHistory
     public function articlesForUser(User $user): Collection
     {
         $events = ArticleReadEvent::query()
-            ->with(['article.audienceRole'])
+            ->with(['article.audienceRoles'])
             ->where('user_id', $user->id)
             ->where('event', ArticleReadEvent::EVENT_READ)
             ->orderByDesc('occurred_at')
@@ -126,7 +126,7 @@ class ArticleReadHistory
     }
 
     /**
-     * Active users who can currently view this article under the single-role audience rules.
+     * Active users who can currently view this article under the multi-role audience rules.
      *
      * @return Collection<int, User>
      */

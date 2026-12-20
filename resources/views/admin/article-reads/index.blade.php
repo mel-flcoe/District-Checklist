@@ -93,11 +93,7 @@
             <h2 style="font-size:1.15rem;margin:2rem 0 0.5rem;">{{ $selectedArticle->title }}</h2>
             <p class="muted">
                 Audience:
-                @if ($selectedArticle->isAudienceAll())
-                    All users
-                @else
-                    Role: {{ $selectedArticle->audienceRole?->name ?? '—' }}
-                @endif
+                {{ $selectedArticle->audienceLabel() }}
             </p>
 
             <h3 style="font-size:1.05rem;margin:1.25rem 0 0.5rem;">Users who have read</h3>

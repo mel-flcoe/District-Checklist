@@ -22,7 +22,7 @@ class ArticleReadLogController extends Controller
     ): View {
         $filters = $logs->articleReadFilters($request);
         $selectedUser = $filters['user_id'] ? User::query()->find($filters['user_id']) : null;
-        $selectedArticle = $filters['article_id'] ? Article::query()->with('audienceRole')->find($filters['article_id']) : null;
+        $selectedArticle = $filters['article_id'] ? Article::query()->with('audienceRoles')->find($filters['article_id']) : null;
 
         $userRows = $selectedUser && $filters['view'] === 'user'
             ? $history->articlesForUser($selectedUser)

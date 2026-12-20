@@ -59,11 +59,28 @@ class ActivityLogQuery
         return EmailLog::query()
             ->with('user')
             ->when($filters['user_id'], fn (Builder $query, int $userId) => $query->where('user_id', $userId))
-            ->when($filters['date_from'], fn (Builder $query, string $from) => $query->whereDate('digest_date', '>=', $from))
-            ->when($filters['date_to'], fn (Builder $query, string $to) => $query->whereDate('digest_date', '<=', $to))
+            ->when($filters['date_from'], fn (Builder $query, string $from) => $this->whereEmailLogDate($query, '>=', $from))
+            ->when($filters['date_to'], fn (Builder $query, string $to) => $this->whereEmailLogDate($query, '<=', $to))
             ->when($filters['outcome'], fn (Builder $query, string $outcome) => $query->where('outcome', $outcome))
             ->orderByDesc('occurred_at')
             ->orderByDesc('id');
+    }
+
+    /**
+     * Digest rows use digest_date. Manual notification rows have no digest date and use occurred_at.
+     *
+     * @param  Builder<EmailLog>  $query
+     * @return Builder<EmailLog>
+     */
+    private function whereEmailLogDate(Builder $query, string $operator, string $date): Builder
+    {
+        return $query->where(function (Builder $inner) use ($operator, $date): void {
+            $inner->whereDate('digest_date', $operator, $date)
+                ->orWhere(function (Builder $manual) use ($operator, $date): void {
+                    $manual->whereNull('digest_date')
+                        ->whereDate('occurred_at', $operator, $date);
+                });
+        });
     }
 
     /**

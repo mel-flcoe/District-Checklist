@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Elevated District Admin gate for activity log screens and exports.
+ * Elevated District Admin gate for one-off user email and activity logs.
  */
 class EnsureElevatedDistrictAdmin
 {
@@ -16,7 +16,7 @@ class EnsureElevatedDistrictAdmin
     {
         $user = $request->user();
 
-        if (! $user || $user->is_disabled || ! $user->is_district_admin) {
+        if (! $user || ! $user->canSendManualUserNotification()) {
             throw new HttpException(403, 'District Admin access required.');
         }
 

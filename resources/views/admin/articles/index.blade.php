@@ -36,11 +36,7 @@
                                 <div class="muted" style="font-size:0.85rem;">by {{ $article->createdBy?->display_name }}</div>
                             </td>
                             <td>
-                                @if ($article->isAudienceAll())
-                                    All users
-                                @else
-                                    Role: {{ $article->audienceRole?->name ?? '—' }}
-                                @endif
+                                {{ $article->audienceLabel() }}
                             </td>
                             <td>{{ $article->is_published ? 'Published' : 'Draft' }}</td>
                             <td>{{ $article->published_at?->timezone(config('app.timezone'))->format('M d, Y g:i A') ?? '—' }}</td>

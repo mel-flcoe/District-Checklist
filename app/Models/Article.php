@@ -6,6 +6,7 @@ use Database\Factories\ArticleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -17,7 +18,6 @@ use Illuminate\Support\Carbon;
  * @property string $body_html
  * @property string|null $thumbnail_path
  * @property string $audience
- * @property int|null $audience_role_id
  * @property bool $is_published
  * @property Carbon|null $published_at
  * @property int $created_by_id
@@ -39,7 +39,6 @@ class Article extends Model
         'body_html',
         'thumbnail_path',
         'audience',
-        'audience_role_id',
         'is_published',
         'published_at',
         'created_by_id',
@@ -54,9 +53,14 @@ class Article extends Model
         ];
     }
 
-    public function audienceRole(): BelongsTo
+    public function audienceRoles(): BelongsToMany
     {
-        return $this->belongsTo(Role::class, 'audience_role_id');
+        return $this->belongsToMany(
+            Role::class,
+            'dc_article_role',
+            'article_id',
+            'role_id'
+        )->withPivot('created_at');
     }
 
     public function createdBy(): BelongsTo
@@ -89,5 +93,24 @@ class Article extends Model
     public function isAudienceAll(): bool
     {
         return $this->audience === self::AUDIENCE_ALL;
+    }
+
+    public function audienceLabel(): string
+    {
+        if ($this->isAudienceAll()) {
+            return 'All users';
+        }
+
+        $names = $this->audienceRoles
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->pluck('name')
+            ->filter()
+            ->values();
+
+        if ($names->isEmpty()) {
+            return 'Role';
+        }
+
+        return $names->implode(', ');
     }
 }

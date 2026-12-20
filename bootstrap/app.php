@@ -21,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'entra.jwt' => ValidateEntraJwt::class,
             'district.admin' => EnsureDistrictAccess::class,
             'district.admin.only' => EnsureDistrictAdmin::class,
-            'district.admin.elevated' => EnsureElevatedDistrictAdmin::class,
+            'district.elevated-admin' => EnsureElevatedDistrictAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

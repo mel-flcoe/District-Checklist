@@ -402,6 +402,98 @@ class EmailAndArticleActivityLogTest extends TestCase
         $this->assertNotNull($unread);
     }
 
+    public function test_article_read_log_unread_audience_includes_users_in_any_selected_role(): void
+    {
+        $admin = User::factory()->districtAdmin()->create();
+        $school = School::factory()->create(['name' => 'East High', 'code' => 'EH']);
+        $principalRole = Role::factory()->create(['name' => 'Principal Audience']);
+        $counselorRole = Role::factory()->create(['name' => 'Counselor Audience']);
+        $teacherRole = Role::factory()->create(['name' => 'Teacher Audience']);
+        $principal = User::factory()->create([
+            'first_name' => 'Pat',
+            'last_name' => 'Principal',
+            'email' => 'pat.principal@example.org',
+        ]);
+        $counselor = User::factory()->create([
+            'first_name' => 'Casey',
+            'last_name' => 'Counselor',
+            'email' => 'casey.counselor@example.org',
+        ]);
+        $teacher = User::factory()->create([
+            'first_name' => 'Terry',
+            'last_name' => 'Teacher',
+            'email' => 'terry.teacher@example.org',
+        ]);
+        UserRoleAssignment::query()->create([
+            'user_id' => $principal->id,
+            'role_id' => $principalRole->id,
+            'school_id' => $school->id,
+            'is_active' => true,
+        ]);
+        UserRoleAssignment::query()->create([
+            'user_id' => $counselor->id,
+            'role_id' => $counselorRole->id,
+            'school_id' => $school->id,
+            'is_active' => true,
+        ]);
+        UserRoleAssignment::query()->create([
+            'user_id' => $teacher->id,
+            'role_id' => $teacherRole->id,
+            'school_id' => $school->id,
+            'is_active' => true,
+        ]);
+        $article = Article::factory()->forRoles($principalRole, $counselorRole)->create([
+            'title' => 'Leadership briefing',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.article-reads.index', [
+                'view' => 'article',
+                'article_id' => $article->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Counselor Audience, Principal Audience', false)
+            ->assertSee('pat.principal@example.org', false)
+            ->assertSee('casey.counselor@example.org', false)
+            ->assertDontSee('terry.teacher@example.org', false);
+    }
+
+    public function test_email_log_date_filter_includes_manual_notifications_by_occurred_at(): void
+    {
+        $admin = User::factory()->districtAdmin()->create();
+        $recipient = User::factory()->create([
+            'first_name' => 'Morgan',
+            'last_name' => 'Mail',
+            'email' => 'morgan.mail@example.org',
+        ]);
+        EmailLog::query()->create([
+            'user_id' => $recipient->id,
+            'recipient_email' => $recipient->email,
+            'digest_date' => null,
+            'occurred_at' => now(),
+            'outcome' => EmailLog::OUTCOME_SENT,
+            'subject' => 'Please call the office',
+        ]);
+        EmailLog::query()->create([
+            'user_id' => $recipient->id,
+            'recipient_email' => $recipient->email,
+            'digest_date' => '2026-03-09',
+            'occurred_at' => now()->subDay(),
+            'outcome' => EmailLog::OUTCOME_SENT,
+            'subject' => 'Pending Tasks',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.email-log.index', [
+                'user_id' => $recipient->id,
+                'date_from' => '2026-03-10',
+                'date_to' => '2026-03-10',
+            ]))
+            ->assertOk()
+            ->assertSee('Please call the office', false)
+            ->assertDontSee('Pending Tasks', false);
+    }
+
     public function test_invalid_email_log_filter_returns_validation_error(): void
     {
         $admin = User::factory()->districtAdmin()->create();

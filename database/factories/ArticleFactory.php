@@ -21,7 +21,6 @@ class ArticleFactory extends Factory
             'body_html' => '<p>'.fake()->paragraph().'</p>',
             'thumbnail_path' => null,
             'audience' => Article::AUDIENCE_ALL,
-            'audience_role_id' => null,
             'is_published' => true,
             'published_at' => now()->subHour(),
             'created_by_id' => User::factory()->districtAdmin(),
@@ -39,13 +38,25 @@ class ArticleFactory extends Factory
 
     public function forRole(?Role $role = null): static
     {
-        return $this->state(function () use ($role) {
-            $role ??= Role::factory()->create();
+        if ($role !== null) {
+            return $this->forRoles($role);
+        }
 
-            return [
-                'audience' => Article::AUDIENCE_ROLE,
-                'audience_role_id' => $role->id,
-            ];
+        return $this->state(fn () => [
+            'audience' => Article::AUDIENCE_ROLE,
+        ])->afterCreating(function (Article $article): void {
+            $article->audienceRoles()->sync([Role::factory()->create()->id]);
+        });
+    }
+
+    public function forRoles(Role ...$roles): static
+    {
+        return $this->state(fn () => [
+            'audience' => Article::AUDIENCE_ROLE,
+        ])->afterCreating(function (Article $article) use ($roles): void {
+            $article->audienceRoles()->sync(
+                collect($roles)->map(fn (Role $role) => $role->id)->all()
+            );
         });
     }
 }

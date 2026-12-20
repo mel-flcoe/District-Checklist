@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Per-user digest outcome for one run: sent, failed, or skipped.
+ * Per-user email outcome: digest sent, failed, or skipped, or a one-off notification.
  *
  * @property int $id
  * @property int $user_id
  * @property string $recipient_email
- * @property Carbon $digest_date
+ * @property Carbon|null $digest_date
  * @property Carbon $occurred_at
  * @property string $outcome
  * @property string|null $reason

@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ArticleReadLogController;
 use App\Http\Controllers\Admin\CsvImportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EmailLogController;
+use App\Http\Controllers\Admin\ManualUserNotificationController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolReportController;
@@ -93,6 +94,13 @@ Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->
     Route::put('/branding', [SettingsController::class, 'update'])->name('branding.update');
 });
 
+Route::middleware(['auth', 'district.elevated-admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/notifications/create', [ManualUserNotificationController::class, 'create'])->name('notifications.create');
+    Route::post('/notifications/review', [ManualUserNotificationController::class, 'review'])->name('notifications.review');
+    Route::get('/notifications/confirm', [ManualUserNotificationController::class, 'confirm'])->name('notifications.confirm');
+    Route::post('/notifications', [ManualUserNotificationController::class, 'send'])->name('notifications.send');
+});
+
 Route::middleware(['auth', 'district.admin.only'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/import', [CsvImportController::class, 'index'])->name('import.index');
     Route::post('/import', [CsvImportController::class, 'store'])->name('import.store');
@@ -100,7 +108,7 @@ Route::middleware(['auth', 'district.admin.only'])->prefix('admin')->name('admin
     Route::get('/import/export', [CsvImportController::class, 'export'])->name('import.export');
 });
 
-Route::middleware(['auth', 'district.admin.elevated'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'district.elevated-admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/email-log', [EmailLogController::class, 'index'])->name('email-log.index');
     Route::get('/email-log/export', [EmailLogController::class, 'export'])->name('email-log.export');
     Route::get('/article-reads', [ArticleReadLogController::class, 'index'])->name('article-reads.index');

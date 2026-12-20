@@ -8,6 +8,9 @@
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">{{ $user->first_name }} {{ $user->last_name }}</h1>
         <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            @if (($canSendManualUserNotification ?? false) && ! $user->is_disabled)
+                <a class="dc-btn" href="{{ route('admin.notifications.create', ['user' => $user->id]) }}">Send notification</a>
+            @endif
             @if ($canViewActivityLogs ?? false)
                 <a class="dc-btn secondary" href="{{ route('admin.email-log.index', ['user_id' => $user->id]) }}">Email log</a>
             @endif

@@ -8,7 +8,7 @@
     <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">Email log</h1>
     <p class="muted" style="max-width:42rem;line-height:1.5;">
         Digest outcomes for each user considered on a run: sent, failed, or skipped, with the reason.
-        The once-per-day send guard is unchanged.
+        One-off District Admin notifications are listed too. The once-per-day send guard is unchanged.
     </p>
 
     @if ($errors->any())
@@ -32,11 +32,11 @@
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 12rem), 1fr));gap:1rem;max-width:40rem;">
             <div>
-                <label for="date_from">Digest date from</label>
+                <label for="date_from">Date from</label>
                 <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] }}">
             </div>
             <div>
-                <label for="date_to">Digest date to</label>
+                <label for="date_to">Date to</label>
                 <input id="date_to" name="date_to" type="date" value="{{ $filters['date_to'] }}">
             </div>
         </div>
