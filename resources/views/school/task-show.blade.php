@@ -16,6 +16,10 @@
         <dd style="margin:0 0 0.75rem;">{{ $task['due_date'] }}</dd>
         <dt style="font-weight:600;color:inherit;">Status</dt>
         <dd style="margin:0 0 0.75rem;"><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></dd>
+        @if (($task['completed_by'] ?? '') !== '' || ($task['status'] ?? '') === 'completed')
+            <dt style="font-weight:600;color:inherit;">Completed by</dt>
+            <dd style="margin:0 0 0.75rem;">{{ $task['completed_by'] ?? '' }}</dd>
+        @endif
     </dl>
 
     @include('partials.task-description-weblinks', [

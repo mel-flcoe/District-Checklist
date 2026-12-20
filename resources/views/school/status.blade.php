@@ -44,6 +44,7 @@
                         <th>Due</th>
                         <th>Origin</th>
                         <th>Status</th>
+                        <th>Completed by</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -68,6 +69,7 @@
                             <td data-label="Due">{{ $task['due_date'] }}</td>
                             <td data-label="Origin">{{ ucfirst($task['origin']) }}</td>
                             <td data-label="Status"><span class="badge {{ $task['display_status'] }}">{{ str_replace('_', ' ', $task['display_status']) }}</span></td>
+                            <td data-label="Completed by">{{ $task['completed_by'] ?? '' }}</td>
                             <td data-label="">
                                 @if ($task['can_reopen'])
                                     @include('partials.task-confirm-form', [

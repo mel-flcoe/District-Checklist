@@ -8,9 +8,6 @@
     <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">Users</h1>
         <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
-            @if ($canSendManualUserNotification ?? false)
-                <a class="dc-btn secondary" href="{{ route('admin.notifications.create') }}">Send notification</a>
-            @endif
             @if ($canEditAdmin)
                 <a class="dc-btn secondary" href="{{ route('admin.import.index') }}">Import/Export</a>
                 <a class="dc-btn" href="{{ route('admin.users.create') }}">Add user</a>

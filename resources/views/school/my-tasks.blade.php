@@ -85,6 +85,7 @@
                                 </div>
                                 @include('partials.task-description-teaser', ['teaser' => $task['description_teaser'] ?? ''])
                                 @include('partials.task-weblinks-inline', ['weblinks' => $task['weblinks'] ?? []])
+                                @include('partials.task-completed-by', ['completedBy' => $task['completed_by'] ?? ''])
                             </td>
                             <td data-label="School">{{ $task['school']['name'] ?? '—' }}</td>
                             <td data-label="Due">{{ $task['due_date'] }}</td>

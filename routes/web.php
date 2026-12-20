@@ -6,13 +6,13 @@ use App\Http\Controllers\Admin\ArticleReadLogController;
 use App\Http\Controllers\Admin\CsvImportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EmailLogController;
-use App\Http\Controllers\Admin\ManualUserNotificationController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TaskDefinitionController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserDailyNotificationController;
 use App\Http\Controllers\Admin\UserRoleAssignmentController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\EntraOidcController;
@@ -95,10 +95,8 @@ Route::middleware(['auth', 'district.admin'])->prefix('admin')->name('admin.')->
 });
 
 Route::middleware(['auth', 'district.elevated-admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/notifications/create', [ManualUserNotificationController::class, 'create'])->name('notifications.create');
-    Route::post('/notifications/review', [ManualUserNotificationController::class, 'review'])->name('notifications.review');
-    Route::get('/notifications/confirm', [ManualUserNotificationController::class, 'confirm'])->name('notifications.confirm');
-    Route::post('/notifications', [ManualUserNotificationController::class, 'send'])->name('notifications.send');
+    Route::get('/users/{user}/notification', [UserDailyNotificationController::class, 'confirm'])->name('users.notification.confirm');
+    Route::post('/users/{user}/notification', [UserDailyNotificationController::class, 'send'])->name('users.notification.send');
 });
 
 Route::middleware(['auth', 'district.admin.only'])->prefix('admin')->name('admin.')->group(function () {

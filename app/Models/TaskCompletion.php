@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\UserDisplayName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -48,5 +49,14 @@ class TaskCompletion extends Model
     public function completedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'completed_by_id');
+    }
+
+    public function completedByDisplayName(): string
+    {
+        $user = $this->relationLoaded('completedBy')
+            ? $this->completedBy
+            : $this->completedBy()->first();
+
+        return UserDisplayName::for($user);
     }
 }

@@ -88,9 +88,43 @@ class ReminderDigestService
     }
 
     /**
+     * Send this user's daily digest without writing the once-per-day guard.
+     *
      * @param  array{user: User, digest_date: string, own_tasks: list<TaskInstance>, school_status_tasks: list<TaskInstance>, has_past_due: bool}  $digest
      */
-    public function sendDigest(array $digest): string
+    public function sendManualDigest(array $digest): string
+    {
+        $user = $digest['user'];
+        $lineCount = count($digest['own_tasks']) + count($digest['school_status_tasks']);
+
+        try {
+            $subject = $this->sendDigest($digest, recordOncePerDayGuard: false);
+            $this->recordOutcome(
+                user: $user,
+                digestDate: $digest['digest_date'],
+                outcome: EmailLog::OUTCOME_SENT,
+                subject: $subject,
+                taskLineCount: $lineCount,
+            );
+
+            return $subject;
+        } catch (Throwable $exception) {
+            $this->recordOutcome(
+                user: $user,
+                digestDate: $digest['digest_date'],
+                outcome: EmailLog::OUTCOME_FAILED,
+                reason: $exception->getMessage(),
+                taskLineCount: $lineCount,
+            );
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array{user: User, digest_date: string, own_tasks: list<TaskInstance>, school_status_tasks: list<TaskInstance>, has_past_due: bool}  $digest
+     */
+    public function sendDigest(array $digest, bool $recordOncePerDayGuard = true): string
     {
         $user = $digest['user'];
         $mail = new ReminderDigestMail(
@@ -103,19 +137,21 @@ class ReminderDigestService
 
         Mail::to($user->email)->send($mail);
 
-        $sentOn = now();
+        if ($recordOncePerDayGuard) {
+            $sentOn = now();
 
-        DB::transaction(function () use ($user, $digest, $sentOn): void {
-            DigestSendLog::query()->firstOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'digest_date' => $digest['digest_date'],
-                ],
-                [
-                    'sent_on' => $sentOn,
-                ],
-            );
-        });
+            DB::transaction(function () use ($user, $digest, $sentOn): void {
+                DigestSendLog::query()->firstOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'digest_date' => $digest['digest_date'],
+                    ],
+                    [
+                        'sent_on' => $sentOn,
+                    ],
+                );
+            });
+        }
 
         return $mail->subjectLine();
     }

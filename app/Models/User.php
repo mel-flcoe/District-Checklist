@@ -133,7 +133,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Elevated District Admin may send a one-off email to one user.
+     * Elevated District Admin may send this user's daily digest by hand.
      */
     public function canSendManualUserNotification(): bool
     {

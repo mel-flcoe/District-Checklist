@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Per-user email outcome: digest sent, failed, or skipped, or a one-off notification.
+ * Per-user email outcome: digest sent, failed, or skipped, including a manual daily send.
  *
  * @property int $id
  * @property int $user_id

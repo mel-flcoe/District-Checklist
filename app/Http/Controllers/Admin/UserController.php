@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\TaskCompletion;
 use App\Models\User;
 use App\Services\Branding;
 use App\Support\ShowInactive;
@@ -84,10 +85,21 @@ class UserController extends Controller
             ->orderBy('id')
             ->get();
 
+        $completions = TaskCompletion::query()
+            ->with(['instance.school', 'completedBy'])
+            ->where(function ($query) use ($user): void {
+                $query->where('completed_by_id', $user->id)
+                    ->orWhere('assignee_id', $user->id);
+            })
+            ->orderByDesc('completed_on')
+            ->orderByDesc('id')
+            ->get();
+
         return view('admin.users.show', [
             'branding' => $branding,
             'user' => $user,
             'assignments' => $assignments,
+            'completions' => $completions,
             'showInactive' => $showInactive,
             'canAssignDistrictAdmin' => $request->user()?->canAssignDistrictAdmin() ?? false,
         ]);

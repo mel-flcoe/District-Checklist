@@ -86,6 +86,52 @@ class DigestAssembler
     }
 
     /**
+     * Daily digest payload for a District Admin manual send.
+     * Does not apply the once-per-day send guard.
+     *
+     * @return array{
+     *     digest_date: string,
+     *     skip_reason: ?string,
+     *     digest: array{
+     *         user: User,
+     *         digest_date: string,
+     *         own_tasks: list<TaskInstance>,
+     *         school_status_tasks: list<TaskInstance>,
+     *         has_past_due: bool
+     *     }|null
+     * }
+     */
+    public function evaluateForManualSend(User $user, ?CarbonInterface $today = null): array
+    {
+        $today = ($today ?? now($this->digestSettings->timezone()))->copy()->startOfDay();
+        $digestDate = $today->toDateString();
+
+        if ($user->is_disabled) {
+            return [
+                'digest_date' => $digestDate,
+                'skip_reason' => DigestSkipReason::DISABLED,
+                'digest' => null,
+            ];
+        }
+
+        $digest = $this->buildDigest($user, $today, $digestDate);
+
+        if ($digest === null) {
+            return [
+                'digest_date' => $digestDate,
+                'skip_reason' => $this->skipReasonWhenNoLines($user, $today),
+                'digest' => null,
+            ];
+        }
+
+        return [
+            'digest_date' => $digestDate,
+            'skip_reason' => null,
+            'digest' => $digest,
+        ];
+    }
+
+    /**
      * @return Collection<int, array{user: User, digest_date: string, own_tasks: list<TaskInstance>, school_status_tasks: list<TaskInstance>, has_past_due: bool}>
      */
     public function assembleAll(?CarbonInterface $today = null): Collection

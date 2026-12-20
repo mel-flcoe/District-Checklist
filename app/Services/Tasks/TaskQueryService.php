@@ -2,6 +2,7 @@
 
 namespace App\Services\Tasks;
 
+use App\Models\TaskCompletion;
 use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\Notifications\DigestEligibility;
@@ -63,7 +64,7 @@ class TaskQueryService
         }
 
         $query = TaskInstance::query()
-            ->with(['school', 'targetRole', 'completions', 'definition'])
+            ->with(['school', 'targetRole', 'completions.completedBy', 'definition'])
             ->where('instance_status', 'open')
             ->where(function ($q) use ($roleSchoolPairs, $districtRoleIds): void {
                 foreach ($roleSchoolPairs as $pair) {
@@ -135,7 +136,7 @@ class TaskQueryService
         }
 
         $query = TaskInstance::query()
-            ->with(['school', 'targetRole', 'completions', 'definition'])
+            ->with(['school', 'targetRole', 'completions.completedBy', 'definition'])
             ->whereIn('instance_status', ['open', 'completed'])
             ->orderByDesc('completed_on')
             ->orderByDesc('id');
@@ -182,7 +183,7 @@ class TaskQueryService
         }
 
         $query = TaskInstance::query()
-            ->with(['school', 'targetRole', 'completions', 'definition'])
+            ->with(['school', 'targetRole', 'completions.completedBy', 'definition'])
             ->whereIn('instance_status', ['open', 'completed'])
             ->orderBy('due_date')
             ->orderBy('id');
@@ -274,6 +275,7 @@ class TaskQueryService
             'can_reopen' => $this->auth->canReopenInstance($user, $instance),
             'can_edit' => $this->auth->canMutateInstance($user, $instance),
             'progress' => $progress,
+            'completed_by' => $this->completedByLabel($instance),
             'school' => $instance->school ? [
                 'id' => $instance->school->id,
                 'name' => $instance->school->name,
@@ -284,5 +286,17 @@ class TaskQueryService
                 'name' => $instance->targetRole->name,
             ] : null,
         ];
+    }
+
+    private function completedByLabel(TaskInstance $instance): string
+    {
+        $instance->loadMissing('completions.completedBy');
+
+        return $instance->completions
+            ->map(fn (TaskCompletion $completion) => $completion->completedByDisplayName())
+            ->filter(fn (string $name) => $name !== '')
+            ->unique()
+            ->values()
+            ->implode(', ');
     }
 }
