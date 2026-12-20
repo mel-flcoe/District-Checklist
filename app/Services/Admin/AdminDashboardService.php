@@ -31,7 +31,6 @@ class AdminDashboardService
     public function schoolTiles(?CarbonInterface $today = null, ?User $user = null, bool $managedOnly = false): Collection
     {
         $today = ($today ?? now('America/New_York'))->copy()->startOfDay();
-        $dueSoonEnd = $today->copy()->addDays(TaskDisplayStatus::DUE_SOON_DAYS);
 
         $schools = School::query()
             ->active()
@@ -45,17 +44,17 @@ class AdminDashboardService
             ->get()
             ->groupBy('school_id');
 
-        return $schools->map(function (School $school) use ($open, $today, $dueSoonEnd) {
+        return $schools->map(function (School $school) use ($open, $today) {
             $instances = $open->get($school->id, collect());
 
             $pastDue = 0;
             $dueSoon = 0;
 
             foreach ($instances as $instance) {
-                $due = $instance->due_date->copy()->startOfDay();
-                if ($due->lt($today)) {
+                $status = TaskDisplayStatus::for($instance, $today);
+                if ($status === TaskDisplayStatus::PAST_DUE) {
                     $pastDue++;
-                } elseif ($due->lte($dueSoonEnd)) {
+                } elseif ($status === TaskDisplayStatus::DUE_SOON) {
                     $dueSoon++;
                 }
             }

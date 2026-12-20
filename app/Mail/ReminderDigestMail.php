@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Branding;
 use App\Services\DigestSettings;
 use App\Services\Notifications\DigestMailPresentation;
+use App\Services\Tasks\TaskDisplayStatus;
 use App\Support\DateDisplay;
 use App\Support\TaskDescriptionTeaser;
 use App\Support\TaskWeblinks;
@@ -68,7 +69,7 @@ class ReminderDigestMail extends Mailable
         $today = Carbon::parse($digestDate)->startOfDay();
 
         return collect($tasks)->contains(
-            fn (TaskInstance $task) => $task->due_date && $task->due_date->copy()->startOfDay()->lt($today),
+            fn (TaskInstance $task) => TaskDisplayStatus::dueDateIsPastDue($task->due_date, $today),
         );
     }
 
@@ -101,7 +102,7 @@ class ReminderDigestMail extends Mailable
         $today = Carbon::parse($this->digestDate)->startOfDay();
 
         return collect($tasks)->map(function (TaskInstance $task) use ($today) {
-            $isPastDue = $task->due_date && $task->due_date->copy()->startOfDay()->lt($today);
+            $isPastDue = TaskDisplayStatus::dueDateIsPastDue($task->due_date, $today);
             $definition = $task->relationLoaded('definition')
                 ? $task->definition
                 : $task->definition()->first();

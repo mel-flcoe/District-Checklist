@@ -6,6 +6,7 @@ use App\Models\DigestSendLog;
 use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\DigestSettings;
+use App\Services\Tasks\TaskDisplayStatus;
 use App\Services\Tasks\TaskQueryService;
 use App\Services\Tasks\UserAuthorization;
 use Carbon\CarbonInterface;
@@ -325,7 +326,7 @@ class DigestAssembler
     private function tasksIncludePastDue(array $tasks, CarbonInterface $today): bool
     {
         return collect($tasks)->contains(
-            fn (TaskInstance $task) => $task->due_date && $task->due_date->copy()->startOfDay()->lt($today),
+            fn (TaskInstance $task) => TaskDisplayStatus::dueDateIsPastDue($task->due_date, $today),
         );
     }
 }
