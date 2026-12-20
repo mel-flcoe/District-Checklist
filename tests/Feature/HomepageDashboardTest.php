@@ -126,6 +126,33 @@ class HomepageDashboardTest extends TestCase
             ->assertDontSee('or mark it read', false);
     }
 
+    public function test_homepage_unread_articles_have_no_open_button_and_title_and_thumbnail_link_to_article(): void
+    {
+        $user = User::factory()->create();
+        $article = Article::factory()->create([
+            'title' => 'Homepage linked',
+            'thumbnail_path' => 'images/logo-placeholder.svg',
+        ]);
+        $articleUrl = route('articles.show', $article);
+
+        $html = $this->actingAs($user)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Homepage linked', false)
+            ->assertDontSee('>Open</a>', false)
+            ->getContent();
+
+        $this->assertGreaterThanOrEqual(2, substr_count($html, 'href="'.$articleUrl.'"'));
+        $this->assertMatchesRegularExpression(
+            '/<a[^>]*class="[^"]*dc-home-thumb-link[^"]*"[^>]*href="'.preg_quote($articleUrl, '/').'"/',
+            $html,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<a[^>]*class="[^"]*dc-link[^"]*"[^>]*href="'.preg_quote($articleUrl, '/').'"[^>]*><strong>Homepage linked<\/strong><\/a>/',
+            $html,
+        );
+    }
+
     public function test_opening_article_from_homepage_marks_it_read_and_clears_unread_list(): void
     {
         $user = User::factory()->create();

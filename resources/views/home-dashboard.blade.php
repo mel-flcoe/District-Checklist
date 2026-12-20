@@ -70,7 +70,9 @@
                     <div class="dc-home-item dc-article-unread">
                         <div class="dc-home-article-row">
                             @if ($row['thumbnail_url'])
-                                <img src="{{ $row['thumbnail_url'] }}" alt="" class="dc-home-thumb">
+                                <a class="dc-home-thumb-link" href="{{ $row['url'] }}" aria-label="{{ $row['title'] }}">
+                                    <img src="{{ $row['thumbnail_url'] }}" alt="" class="dc-home-thumb">
+                                </a>
                             @endif
                             <div>
                                 <a class="dc-link" href="{{ $row['url'] }}"><strong>{{ $row['title'] }}</strong></a>
@@ -78,9 +80,6 @@
                                     <p class="muted" style="margin:0.25rem 0 0;font-size:0.9rem;line-height:1.4;">{{ $row['teaser'] }}</p>
                                 @endif
                             </div>
-                        </div>
-                        <div class="dc-home-item-actions">
-                            <a class="dc-btn" href="{{ $row['url'] }}">Open</a>
                         </div>
                     </div>
                 @endforeach
@@ -157,6 +156,11 @@
                 grid-template-columns: auto 1fr;
                 gap: 0.75rem;
                 align-items: start;
+            }
+            .dc-home-thumb-link {
+                display: block;
+                flex-shrink: 0;
+                line-height: 0;
             }
             .dc-home-thumb {
                 width: 6.75rem;

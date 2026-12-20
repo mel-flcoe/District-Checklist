@@ -390,6 +390,10 @@
             align-items: start;
         }
         .dc-article-card > div { min-width: 0; }
+        .dc-article-thumb-link {
+            display: block;
+            line-height: 0;
+        }
         .dc-article-card img,
         .dc-article-thumb {
             width: 8rem;

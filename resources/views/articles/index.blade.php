@@ -18,11 +18,13 @@
         <div class="dc-article-list">
             @foreach ($articles as $row)
                 <article class="dc-article-card {{ $row['is_read'] ? '' : 'dc-article-unread' }}">
-                    @if ($row['thumbnail_url'])
-                        <img class="dc-article-thumb" src="{{ $row['thumbnail_url'] }}" alt="">
-                    @else
-                        <div class="dc-article-thumb dc-article-thumb--empty" aria-hidden="true"></div>
-                    @endif
+                    <a class="dc-article-thumb-link" href="{{ $row['url'] }}" aria-label="{{ $row['title'] }}">
+                        @if ($row['thumbnail_url'])
+                            <img class="dc-article-thumb" src="{{ $row['thumbnail_url'] }}" alt="">
+                        @else
+                            <div class="dc-article-thumb dc-article-thumb--empty" aria-hidden="true"></div>
+                        @endif
+                    </a>
                     <div>
                         <h2>
                             <a class="dc-link" href="{{ $row['url'] }}">{{ $row['title'] }}</a>
