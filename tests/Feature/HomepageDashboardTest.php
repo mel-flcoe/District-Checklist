@@ -111,15 +111,40 @@ class HomepageDashboardTest extends TestCase
             ->assertSee('dc-home-grid', false);
     }
 
-    public function test_mark_read_from_homepage_removes_article_from_unread_list(): void
+    public function test_homepage_unread_articles_have_no_mark_read_control(): void
+    {
+        $user = User::factory()->create();
+        Article::factory()->create(['title' => 'Homepage unread']);
+
+        $this->actingAs($user)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Homepage unread', false)
+            ->assertSee('Open an article to read it.', false)
+            ->assertDontSee('Mark read', false)
+            ->assertDontSee('Mark as read', false)
+            ->assertDontSee('or mark it read', false);
+    }
+
+    public function test_opening_article_from_homepage_marks_it_read_and_clears_unread_list(): void
     {
         $user = User::factory()->create();
         $article = Article::factory()->create(['title' => 'Dismiss me']);
 
         $this->actingAs($user)
-            ->from(route('home'))
-            ->post(route('articles.read', $article))
-            ->assertRedirect(route('home'));
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Dismiss me', false);
+
+        $this->actingAs($user)
+            ->get(route('articles.show', $article))
+            ->assertOk()
+            ->assertSee('Dismiss me', false);
+
+        $this->assertDatabaseHas('dc_article_read', [
+            'article_id' => $article->id,
+            'user_id' => $user->id,
+        ]);
 
         $this->actingAs($user)
             ->get(route('home'))

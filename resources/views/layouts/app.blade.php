@@ -383,21 +383,31 @@
         .dc-article-body img.dc-img-center { display: block; margin: 0.75rem auto; float: none; }
         .dc-article-card {
             display: grid;
-            grid-template-columns: 5.5rem 1fr;
-            gap: 0.85rem;
+            grid-template-columns: 8rem 1fr;
+            gap: 0.9rem;
             padding: 0.85rem 0;
             border-bottom: 1px solid var(--dc-border);
             align-items: start;
         }
-        .dc-article-card img {
-            width: 5.5rem;
-            height: 5.5rem;
+        .dc-article-card > div { min-width: 0; }
+        .dc-article-card img,
+        .dc-article-thumb {
+            width: 8rem;
+            height: 8rem;
             object-fit: cover;
             border-radius: 6px;
             border: 1px solid var(--dc-border);
             background: #fff;
         }
-        .dc-article-card h2 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+        .dc-article-thumb--empty {
+            border-style: dashed;
+            background: rgba(255,255,255,0.6);
+        }
+        .dc-article-card h2 {
+            margin: 0 0 0.25rem;
+            font-size: 1.05rem;
+            overflow-wrap: anywhere;
+        }
         .dc-article-unread { font-weight: 700; }
         .tox-tinymce { max-width: 100% !important; }
         @media (max-width: 640px) {
@@ -407,8 +417,9 @@
             .dc-nav { width: 100%; }
             .dc-detail div { grid-template-columns: 1fr; gap: 0.15rem; }
             .dc-form input, .dc-form select, .dc-form textarea, select { max-width: none; }
-            .dc-article-card { grid-template-columns: 4.25rem 1fr; }
-            .dc-article-card img { width: 4.25rem; height: 4.25rem; }
+            .dc-article-card { grid-template-columns: 6.5rem 1fr; gap: 0.75rem; }
+            .dc-article-card img,
+            .dc-article-thumb { width: 6.5rem; height: 6.5rem; }
             .dc-table-wrap > .dc-table:not(.dc-table--stack) { min-width: 36rem; }
             .dc-table--stack,
             .dc-table--stack thead,

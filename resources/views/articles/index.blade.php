@@ -19,9 +19,9 @@
             @foreach ($articles as $row)
                 <article class="dc-article-card {{ $row['is_read'] ? '' : 'dc-article-unread' }}">
                     @if ($row['thumbnail_url'])
-                        <img src="{{ $row['thumbnail_url'] }}" alt="">
+                        <img class="dc-article-thumb" src="{{ $row['thumbnail_url'] }}" alt="">
                     @else
-                        <div style="width:100%;aspect-ratio:1;border-radius:6px;border:1px dashed var(--dc-border);background:rgba(255,255,255,0.6);"></div>
+                        <div class="dc-article-thumb dc-article-thumb--empty" aria-hidden="true"></div>
                     @endif
                     <div>
                         <h2>
