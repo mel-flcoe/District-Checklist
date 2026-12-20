@@ -8,7 +8,7 @@
     <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">Email log</h1>
     <p class="muted" style="max-width:42rem;line-height:1.5;">
         Digest outcomes for each user considered on a run: sent, failed, or skipped, with the reason.
-        One-off District Admin notifications are listed too. The once-per-day send guard is unchanged.
+        Manual daily notification sends are listed too. The once-per-day send guard is unchanged.
     </p>
 
     @if ($errors->any())

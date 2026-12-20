@@ -9,7 +9,7 @@
         <h1 style="margin:0;font-size:1.75rem;letter-spacing:-0.02em;">{{ $user->first_name }} {{ $user->last_name }}</h1>
         <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
             @if (($canSendManualUserNotification ?? false) && ! $user->is_disabled)
-                <a class="dc-btn" href="{{ route('admin.notifications.create', ['user' => $user->id]) }}">Send notification</a>
+                <a class="dc-btn" href="{{ route('admin.users.notification.confirm', $user) }}">Send notification</a>
             @endif
             @if ($canViewActivityLogs ?? false)
                 <a class="dc-btn secondary" href="{{ route('admin.email-log.index', ['user_id' => $user->id]) }}">Email log</a>
@@ -126,6 +126,34 @@
                 @empty
                     <tr>
                         <td colspan="5" class="muted">No roles to show.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <h2 style="font-size:1.15rem;margin:2rem 0 0.5rem;">Completed tasks</h2>
+    <div class="dc-table-wrap" role="region" aria-label="Completed tasks" tabindex="0">
+        <table class="dc-table dc-table--stack">
+            <thead>
+                <tr>
+                    <th>Task</th>
+                    <th>School</th>
+                    <th>Completed on</th>
+                    <th>Completed by</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($completions ?? [] as $completion)
+                    <tr>
+                        <td data-label="Task">{{ $completion->instance?->title_snapshot ?? '—' }}</td>
+                        <td data-label="School">{{ $completion->instance?->school?->name ?? '—' }}</td>
+                        <td data-label="Completed on">{{ \App\Support\DateDisplay::format($completion->completed_on) }}</td>
+                        <td data-label="Completed by">{{ $completion->completedByDisplayName() }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="muted">No completed tasks to show.</td>
                     </tr>
                 @endforelse
             </tbody>

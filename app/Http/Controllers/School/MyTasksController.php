@@ -46,7 +46,7 @@ class MyTasksController extends Controller
             throw new HttpException(403, 'You cannot view this task.');
         }
 
-        $taskInstance->load(['school', 'targetRole', 'definition']);
+        $taskInstance->load(['school', 'targetRole', 'definition', 'completions.completedBy']);
 
         return view('school.task-show', [
             'branding' => $branding,
