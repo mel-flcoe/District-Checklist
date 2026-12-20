@@ -284,6 +284,28 @@
             line-height: 1.2;
         }
         .school-checks .check-row label { font-size: 0.95rem; }
+        .role-checks {
+            display: grid;
+            gap: 0.12rem;
+            max-width: 32rem;
+            width: 100%;
+            margin: 0.35rem 0 0;
+            justify-items: start;
+            text-align: left;
+        }
+        .role-checks .check-row {
+            margin: 0.08rem 0;
+            justify-content: flex-start;
+            line-height: 1.2;
+            min-height: 2.5rem;
+            width: 100%;
+            max-width: 32rem;
+        }
+        .role-checks .check-row label { font-size: 0.95rem; }
+        .role-checks .check-row input[type="checkbox"] {
+            width: 1.15rem;
+            height: 1.15rem;
+        }
         @media print {
             .dc-header, .dc-admin-nav, .no-print { display: none !important; }
             body { background: #fff; }

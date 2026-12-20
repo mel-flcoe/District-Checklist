@@ -27,7 +27,7 @@ class ArticleService
      *     title: string,
      *     body_html: ?string,
      *     audience: string,
-     *     audience_role_id: ?int,
+     *     audience_role_ids?: list<int>,
      *     is_published: bool,
      *     thumbnail_path: ?string,
      *     clean_paste?: bool
@@ -35,19 +35,22 @@ class ArticleService
      */
     public function create(array $data, User $actor): Article
     {
-        return Article::query()->create([
-            'title' => $data['title'],
-            'body_html' => $this->prepareBody($data['body_html'] ?? '', (bool) ($data['clean_paste'] ?? true)),
-            'thumbnail_path' => $data['thumbnail_path'] ?? null,
-            'audience' => $data['audience'],
-            'audience_role_id' => $data['audience'] === Article::AUDIENCE_ROLE
-                ? ($data['audience_role_id'] ?? null)
-                : null,
-            'is_published' => $data['is_published'],
-            'published_at' => $data['is_published'] ? now() : null,
-            'created_by_id' => $actor->id,
-            'updated_by_id' => $actor->id,
-        ]);
+        return DB::transaction(function () use ($data, $actor): Article {
+            $article = Article::query()->create([
+                'title' => $data['title'],
+                'body_html' => $this->prepareBody($data['body_html'] ?? '', (bool) ($data['clean_paste'] ?? true)),
+                'thumbnail_path' => $data['thumbnail_path'] ?? null,
+                'audience' => $data['audience'],
+                'is_published' => $data['is_published'],
+                'published_at' => $data['is_published'] ? now() : null,
+                'created_by_id' => $actor->id,
+                'updated_by_id' => $actor->id,
+            ]);
+
+            $this->syncAudienceRoles($article, $data);
+
+            return $article->refresh();
+        });
     }
 
     /**
@@ -55,7 +58,7 @@ class ArticleService
      *     title: string,
      *     body_html: ?string,
      *     audience: string,
-     *     audience_role_id: ?int,
+     *     audience_role_ids?: list<int>,
      *     is_published: bool,
      *     thumbnail_path: ?string,
      *     clean_paste?: bool
@@ -63,28 +66,28 @@ class ArticleService
      */
     public function update(Article $article, array $data, User $actor): Article
     {
-        $wasPublished = $article->is_published;
-        $publishing = $data['is_published'] && ! $wasPublished;
+        return DB::transaction(function () use ($article, $data, $actor): Article {
+            $wasPublished = $article->is_published;
+            $publishing = $data['is_published'] && ! $wasPublished;
 
-        $article->fill([
-            'title' => $data['title'],
-            'body_html' => $this->prepareBody($data['body_html'] ?? '', (bool) ($data['clean_paste'] ?? true)),
-            'thumbnail_path' => array_key_exists('thumbnail_path', $data)
-                ? $data['thumbnail_path']
-                : $article->thumbnail_path,
-            'audience' => $data['audience'],
-            'audience_role_id' => $data['audience'] === Article::AUDIENCE_ROLE
-                ? ($data['audience_role_id'] ?? null)
-                : null,
-            'is_published' => $data['is_published'],
-            'published_at' => $data['is_published']
-                ? ($publishing || $article->published_at === null ? now() : $article->published_at)
-                : null,
-            'updated_by_id' => $actor->id,
-        ]);
-        $article->save();
+            $article->fill([
+                'title' => $data['title'],
+                'body_html' => $this->prepareBody($data['body_html'] ?? '', (bool) ($data['clean_paste'] ?? true)),
+                'thumbnail_path' => array_key_exists('thumbnail_path', $data)
+                    ? $data['thumbnail_path']
+                    : $article->thumbnail_path,
+                'audience' => $data['audience'],
+                'is_published' => $data['is_published'],
+                'published_at' => $data['is_published']
+                    ? ($publishing || $article->published_at === null ? now() : $article->published_at)
+                    : null,
+                'updated_by_id' => $actor->id,
+            ]);
+            $article->save();
+            $this->syncAudienceRoles($article, $data);
 
-        return $article->refresh();
+            return $article->refresh();
+        });
     }
 
     public function prepareBody(string $html, bool $cleanPaste = true): string
@@ -131,7 +134,7 @@ class ArticleService
     public function listForUser(User $user, bool $unreadOnly = false): Collection
     {
         $query = $this->audience->visibleTo($user)
-            ->with(['audienceRole'])
+            ->with(['audienceRoles'])
             ->orderByDesc('published_at')
             ->orderByDesc('id');
 
@@ -169,9 +172,7 @@ class ArticleService
             'teaser' => HtmlWordTeaser::fromHtml($article->body_html),
             'thumbnail_url' => $this->settings->resolveThumbnailUrl($article->thumbnail_path),
             'published_at' => $article->published_at?->toDateTimeString(),
-            'audience_label' => $article->isAudienceAll()
-                ? 'All users'
-                : ($article->audienceRole?->name ?? 'Role'),
+            'audience_label' => $article->audienceLabel(),
             'is_read' => $this->isRead($article, $user),
             'url' => route('articles.show', $article),
         ];
@@ -181,7 +182,24 @@ class ArticleService
     {
         DB::transaction(function () use ($article): void {
             $article->reads()->delete();
+            $article->audienceRoles()->detach();
             $article->delete();
         });
+    }
+
+    /**
+     * @param  array{audience: string, audience_role_ids?: list<int>}  $data
+     */
+    private function syncAudienceRoles(Article $article, array $data): void
+    {
+        $roleIds = [];
+        if ($data['audience'] === Article::AUDIENCE_ROLE) {
+            $roleIds = array_values(array_unique(array_map(
+                'intval',
+                $data['audience_role_ids'] ?? []
+            )));
+        }
+
+        $article->audienceRoles()->sync($roleIds);
     }
 }

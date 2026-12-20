@@ -38,7 +38,7 @@ class ArticleController extends Controller
     ): View {
         abort_unless($audience->userCanView($request->user(), $article), 404);
 
-        $article->loadMissing('audienceRole');
+        $article->loadMissing('audienceRoles');
         $articles->markRead($article, $request->user());
 
         return view('articles.show', [
@@ -46,9 +46,7 @@ class ArticleController extends Controller
             'article' => $article,
             'teaser' => HtmlWordTeaser::fromHtml($article->body_html),
             'thumbnailUrl' => $settings->resolveThumbnailUrl($article->thumbnail_path),
-            'audienceLabel' => $article->isAudienceAll()
-                ? 'All users'
-                : ($article->audienceRole?->name ?? 'Role'),
+            'audienceLabel' => $article->audienceLabel(),
         ]);
     }
 

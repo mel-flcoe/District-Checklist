@@ -44,23 +44,46 @@
             <p class="muted" style="margin-top:0.35rem;">Cleanup also runs automatically on paste. Use the button to re-clean the whole body.</p>
         @endif
 
+        @php
+            $audienceValue = old('audience', $article->audience);
+            $selectedRoleIds = array_map(
+                'intval',
+                old(
+                    'audience_role_ids',
+                    $article->exists ? $article->audienceRoles->pluck('id')->all() : []
+                )
+            );
+        @endphp
+
         <label for="audience">Audience</label>
         <select id="audience" name="audience" required @disabled(! $canEditAdmin)>
-            <option value="all" @selected(old('audience', $article->audience) === 'all')>All users</option>
-            <option value="role" @selected(old('audience', $article->audience) === 'role')>Specific role</option>
+            <option value="all" @selected($audienceValue === 'all')>All users</option>
+            <option value="role" @selected($audienceValue === 'role')>Specific roles</option>
         </select>
 
-        <div id="audience-role-wrap" style="{{ old('audience', $article->audience) === 'role' ? '' : 'display:none;' }}">
-            <label for="audience_role_id">Role</label>
-            <select id="audience_role_id" name="audience_role_id" @disabled(! $canEditAdmin)>
-                <option value="">Select a role</option>
+        <fieldset
+            id="audience-role-wrap"
+            style="border:none;padding:0;margin:0.75rem 0 0;{{ $audienceValue === 'role' ? '' : 'display:none;' }}"
+            @if ($audienceValue !== 'role') hidden @endif
+        >
+            <legend style="font-weight:600;margin-bottom:0.25rem;text-align:left;">Roles</legend>
+            <p class="muted" style="margin:0.15rem 0 0.35rem;">Select one or more roles. A user sees this article if they hold any selected role.</p>
+            <div class="role-checks">
                 @foreach ($roles as $role)
-                    <option value="{{ $role->id }}" @selected((int) old('audience_role_id', $article->audience_role_id) === (int) $role->id)>
-                        {{ $role->name }} ({{ $role->scope }})
-                    </option>
+                    <div class="check-row">
+                        <input
+                            id="audience_role_{{ $role->id }}"
+                            name="audience_role_ids[]"
+                            type="checkbox"
+                            value="{{ $role->id }}"
+                            @checked(in_array((int) $role->id, $selectedRoleIds, true))
+                            @disabled($audienceValue !== 'role' || ! $canEditAdmin)
+                        >
+                        <label for="audience_role_{{ $role->id }}">{{ $role->name }} ({{ $role->scope }})</label>
+                    </div>
                 @endforeach
-            </select>
-        </div>
+            </div>
+        </fieldset>
 
         <label for="thumbnail_upload">Article thumbnail (optional)</label>
         <input id="thumbnail_upload" name="thumbnail_upload" type="file" accept="image/*" @disabled(! $canEditAdmin)>
@@ -118,8 +141,14 @@
             (function () {
                 const audience = document.getElementById('audience');
                 const wrap = document.getElementById('audience-role-wrap');
+                const boxes = wrap.querySelectorAll('input[type="checkbox"]');
                 const sync = () => {
-                    wrap.style.display = audience.value === 'role' ? '' : 'none';
+                    const isRole = audience.value === 'role';
+                    wrap.style.display = isRole ? '' : 'none';
+                    wrap.hidden = ! isRole;
+                    boxes.forEach((box) => {
+                        box.disabled = ! isRole;
+                    });
                 };
                 audience.addEventListener('change', sync);
                 sync();

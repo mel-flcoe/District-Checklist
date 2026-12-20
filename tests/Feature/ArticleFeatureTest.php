@@ -344,6 +344,7 @@ class ArticleFeatureTest extends TestCase
             ->assertSee('paste_preprocess', false)
             ->assertSee('images_upload_handler', false)
             ->assertSee('All users', false)
+            ->assertSee('Specific roles', false)
             ->getContent();
 
         $this->assertStringContainsString('admin/articles/images', str_replace('\\/', '/', $html));
