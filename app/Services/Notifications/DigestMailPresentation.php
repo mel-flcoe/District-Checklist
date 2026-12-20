@@ -6,9 +6,11 @@ use App\Models\School;
 use App\Models\TaskInstance;
 use App\Models\User;
 use App\Services\DigestSettings;
+use App\Services\Tasks\TaskDisplayStatus;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Mail\Mailables\Address;
+use Illuminate\Support\Collection;
 
 /**
  * Subject line, recipient label, and manager CC for daily digest mail.
@@ -117,11 +119,11 @@ class DigestMailPresentation
 
     private function taskIsPastDue(TaskInstance $task, CarbonInterface $today): bool
     {
-        return $task->due_date && $task->due_date->copy()->startOfDay()->lt($today);
+        return TaskDisplayStatus::dueDateIsPastDue($task->due_date, $today);
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, TaskInstance>
+     * @return Collection<int, TaskInstance>
      */
     private function allTasks()
     {
