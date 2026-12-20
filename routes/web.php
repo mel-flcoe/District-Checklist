@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Admin\ArticleImageController;
+use App\Http\Controllers\Admin\ArticleReadLogController;
 use App\Http\Controllers\Admin\CsvImportController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EmailLogController;
 use App\Http\Controllers\Admin\ManualUserNotificationController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SchoolController;
@@ -104,4 +106,11 @@ Route::middleware(['auth', 'district.admin.only'])->prefix('admin')->name('admin
     Route::post('/import', [CsvImportController::class, 'store'])->name('import.store');
     Route::get('/import/template/{kind}', [CsvImportController::class, 'template'])->name('import.template');
     Route::get('/import/export', [CsvImportController::class, 'export'])->name('import.export');
+});
+
+Route::middleware(['auth', 'district.elevated-admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/email-log', [EmailLogController::class, 'index'])->name('email-log.index');
+    Route::get('/email-log/export', [EmailLogController::class, 'export'])->name('email-log.export');
+    Route::get('/article-reads', [ArticleReadLogController::class, 'index'])->name('article-reads.index');
+    Route::get('/article-reads/export', [ArticleReadLogController::class, 'export'])->name('article-reads.export');
 });

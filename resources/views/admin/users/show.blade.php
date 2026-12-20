@@ -11,6 +11,9 @@
             @if (($canSendManualUserNotification ?? false) && ! $user->is_disabled)
                 <a class="dc-btn" href="{{ route('admin.notifications.create', ['user' => $user->id]) }}">Send notification</a>
             @endif
+            @if ($canViewActivityLogs ?? false)
+                <a class="dc-btn secondary" href="{{ route('admin.email-log.index', ['user_id' => $user->id]) }}">Email log</a>
+            @endif
             <a class="dc-btn secondary" href="{{ route('admin.users.index') }}">Back to users</a>
         </div>
     </div>

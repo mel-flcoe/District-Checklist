@@ -78,6 +78,11 @@ class Article extends Model
         return $this->hasMany(ArticleRead::class, 'article_id');
     }
 
+    public function readEvents(): HasMany
+    {
+        return $this->hasMany(ArticleReadEvent::class, 'article_id');
+    }
+
     public function scopePublished($query)
     {
         return $query->where('is_published', true)

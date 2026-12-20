@@ -165,6 +165,14 @@ class ManualUserNotificationTest extends TestCase
         Mail::assertSentCount(1);
         Mail::assertNotSent(ReminderDigestMail::class);
         $this->assertDatabaseCount('dc_digest_send_log', 0);
+        $this->assertDatabaseHas('dc_email_log', [
+            'user_id' => $recipient->id,
+            'recipient_email' => $recipient->email,
+            'digest_date' => null,
+            'outcome' => 'sent',
+            'subject' => 'Please review Friday',
+            'reason' => null,
+        ]);
     }
 
     public function test_rendered_email_uses_branding_https_links_and_escapes_html(): void
@@ -317,6 +325,21 @@ class ManualUserNotificationTest extends TestCase
 
         $this->assertSame(2, $attempts);
         $this->assertDatabaseCount('dc_digest_send_log', 0);
+        $this->assertDatabaseHas('dc_email_log', [
+            'user_id' => $recipient->id,
+            'recipient_email' => $recipient->email,
+            'outcome' => 'failed',
+            'subject' => 'Retry subject',
+            'reason' => 'Mailbox unavailable',
+        ]);
+        $this->assertDatabaseHas('dc_email_log', [
+            'user_id' => $recipient->id,
+            'recipient_email' => $recipient->email,
+            'outcome' => 'sent',
+            'subject' => 'Retry subject',
+            'reason' => null,
+        ]);
+        $this->assertDatabaseCount('dc_email_log', 2);
     }
 
     public function test_review_requires_user_subject_and_message(): void

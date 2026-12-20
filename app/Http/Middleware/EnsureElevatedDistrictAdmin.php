@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Elevated District Admin gate for one-off user email.
+ * Elevated District Admin gate for one-off user email and activity logs.
  */
 class EnsureElevatedDistrictAdmin
 {

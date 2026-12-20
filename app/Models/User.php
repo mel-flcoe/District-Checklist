@@ -76,6 +76,16 @@ class User extends Authenticatable
         return $this->hasMany(DigestSendLog::class, 'user_id');
     }
 
+    public function emailLogs(): HasMany
+    {
+        return $this->hasMany(EmailLog::class, 'user_id');
+    }
+
+    public function articleReadEvents(): HasMany
+    {
+        return $this->hasMany(ArticleReadEvent::class, 'user_id');
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_disabled', false);
@@ -110,6 +120,14 @@ class User extends Authenticatable
      * Elevated District Admin may assign the District Admin flag on Users.
      */
     public function canAssignDistrictAdmin(): bool
+    {
+        return ! $this->is_disabled && $this->is_district_admin;
+    }
+
+    /**
+     * Elevated District Admin may open email and article-read activity logs.
+     */
+    public function canViewActivityLogs(): bool
     {
         return ! $this->is_disabled && $this->is_district_admin;
     }
