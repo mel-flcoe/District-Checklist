@@ -209,33 +209,74 @@ class TaskQueryService
     }
 
     /**
-     * Open tasks at schools the user may view on the status board, excluding tasks
-     * they are assigned to complete (digest “school status” section).
+     * Open tasks at schools where the user holds an active school-scoped
+     * school-status role, excluding tasks they are assigned to complete
+     * (digest “school status” section). District-wide visibility does not qualify.
      *
      * @return Collection<int, TaskInstance>
      */
     public function digestSchoolStatusTasks(User $user, CarbonInterface $today): Collection
     {
-        $caps = $this->auth->capabilities($user);
-        if (! $caps['can_view_school_status'] && ! $user->seesAllSchools()) {
+        $eligibility = app(DigestEligibility::class);
+
+        return $this->digestSchoolStatusOpenTasks($user)
+            ->filter(function (TaskInstance $instance) use ($today, $eligibility) {
+                return $instance->due_date && $eligibility->isEligible($instance->due_date, $today);
+            })
+            ->values();
+    }
+
+    /**
+     * Open other-role tasks at schools covered by the user's school-scoped
+     * school-status assignments, without the digest due-date window.
+     *
+     * @return Collection<int, TaskInstance>
+     */
+    public function digestSchoolStatusOpenTasks(User $user): Collection
+    {
+        if ($user->is_disabled) {
             return collect();
         }
 
-        $eligibility = app(DigestEligibility::class);
+        $schoolIds = $this->digestSchoolStatusSchoolIds($user);
+        if ($schoolIds === []) {
+            return collect();
+        }
 
-        return $this->schoolStatusTasks($user)
-            ->filter(function (TaskInstance $instance) use ($user, $today, $eligibility) {
-                if ($instance->instance_status !== 'open') {
-                    return false;
-                }
-
-                if (! $instance->due_date || ! $eligibility->isEligible($instance->due_date, $today)) {
-                    return false;
-                }
-
-                return ! $this->auth->canCompleteInstance($user, $instance);
-            })
+        return TaskInstance::query()
+            ->with(['school', 'targetRole', 'completions.completedBy', 'definition'])
+            ->where('instance_status', 'open')
+            ->whereIn('school_id', $schoolIds)
+            ->orderBy('due_date')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (TaskInstance $instance) => ! $this->auth->canCompleteInstance($user, $instance))
             ->values();
+    }
+
+    /**
+     * School ids from active school-scoped roles that may view school status.
+     *
+     * @return list<int>
+     */
+    public function digestSchoolStatusSchoolIds(User $user): array
+    {
+        $schoolIds = [];
+
+        foreach ($this->auth->activeAssignments($user) as $assignment) {
+            $role = $assignment->role;
+            if (! $role || $role->scope !== 'school' || ! $role->can_view_school_status) {
+                continue;
+            }
+
+            if ($assignment->school_id === null) {
+                continue;
+            }
+
+            $schoolIds[] = (int) $assignment->school_id;
+        }
+
+        return array_values(array_unique($schoolIds));
     }
 
     /**
