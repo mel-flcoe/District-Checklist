@@ -376,6 +376,42 @@
         .dc-form textarea { min-height: 6rem; }
         .dc-form .actions { margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
         .error-list { color: var(--dc-danger); margin: 0 0 1rem; padding-left: 1.2rem; }
+        .dc-help, .dc-overview {
+            max-width: 42rem;
+            line-height: 1.55;
+            overflow-wrap: anywhere;
+        }
+        .dc-help h1, .dc-overview h1 {
+            margin-top: 0;
+            font-size: clamp(1.45rem, 4vw, 1.75rem);
+            letter-spacing: -0.02em;
+        }
+        .dc-help h2, .dc-overview h2 { font-size: 1.2rem; margin: 1.4rem 0 0.4rem; }
+        .dc-help p, .dc-overview p { margin: 0 0 0.85rem; }
+        .dc-help ul, .dc-help-guides { padding-left: 1.2rem; }
+        .dc-help li, .dc-help-guides li { margin: 0 0 0.55rem; }
+        .dc-help-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem 1rem;
+            margin: 0 0 1.15rem;
+        }
+        .dc-help-nav a[aria-current="page"] { color: var(--dc-ink); text-decoration: underline; }
+        .dc-help .dc-table-wrap { max-width: 100%; }
+        .dc-help-access {
+            padding: 0.75rem 0.9rem;
+            border: 1px solid var(--dc-border);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.72);
+        }
+        .dc-overview {
+            max-width: 46rem;
+            margin: 0 0 1.5rem;
+            padding: 1rem 1.05rem 0.35rem;
+            border: 1px solid var(--dc-border);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.72);
+        }
         .dc-article-body { line-height: 1.55; max-width: 48rem; overflow-wrap: anywhere; }
         .dc-article-body img { max-width: 100%; height: auto; }
         .dc-article-body img.dc-img-left { float: left; margin: 0 1rem 0.75rem 0; max-width: min(100%, 320px); }
@@ -494,6 +530,7 @@
                 @if ($navCaps['can_view_district_admin'])
                     <a class="dc-link" href="{{ route('admin.dashboard') }}">Admin</a>
                 @endif
+                <a class="dc-link" href="{{ route('help.index') }}">Help</a>
                 <span style="color: var(--dc-muted); font-size: 0.95rem;">
                     {{ auth()->user()->display_name }}
                     @if (filled(auth()->user()->title))

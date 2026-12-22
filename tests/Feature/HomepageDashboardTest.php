@@ -179,11 +179,11 @@ class HomepageDashboardTest extends TestCase
             ->assertDontSee('Dismiss me', false);
     }
 
-    public function test_post_login_route_is_home_for_district_admin(): void
+    public function test_post_login_route_is_admin_dashboard_for_district_admin(): void
     {
         $admin = User::factory()->districtAdmin()->create();
 
-        $this->assertSame('home', $admin->postLoginRouteName());
+        $this->assertSame('admin.dashboard', $admin->postLoginRouteName());
     }
 
     public function test_homepage_is_mobile_friendly_with_single_column_breakpoint(): void

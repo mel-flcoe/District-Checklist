@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\UserDailyNotificationController;
 use App\Http\Controllers\Admin\UserRoleAssignmentController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\EntraOidcController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PublicBrandingLogoController;
 use App\Http\Controllers\School\MyTasksController;
@@ -43,6 +44,11 @@ Route::post('/logout', [EntraOidcController::class, 'logout'])
     ->name('auth.logout');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/help', [HelpController::class, 'index'])->name('help.index');
+    Route::get('/help/school-staff', [HelpController::class, 'schoolStaff'])->name('help.school-staff');
+    Route::get('/help/school-managers', [HelpController::class, 'schoolManagers'])->name('help.school-managers');
+    Route::get('/help/district', [HelpController::class, 'district'])->name('help.district');
+
     Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');
     Route::get('/articles/{article}', [ArticleController::class, 'show'])->name('articles.show');
     Route::post('/articles/{article}/unread', [ArticleController::class, 'markUnread'])->name('articles.unread');
