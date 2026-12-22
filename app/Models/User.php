@@ -102,10 +102,11 @@ class User extends Authenticatable
 
     /**
      * First screen after Entra sign-in when no intended URL is stored.
+     * District users land on the admin dashboard, which includes the program overview.
      */
     public function postLoginRouteName(): string
     {
-        return 'home';
+        return $this->canViewDistrictAdmin() ? 'admin.dashboard' : 'home';
     }
 
     /**

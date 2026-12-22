@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminDashboardService;
 use App\Services\Branding;
+use App\Support\DistrictAccessSummary;
 use App\Support\ManagedSchoolFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, Branding $branding, AdminDashboardService $dashboard): View|RedirectResponse
+    public function __invoke(Request $request, Branding $branding, AdminDashboardService $dashboard, DistrictAccessSummary $access): View|RedirectResponse
     {
         if ($request->filled('layout')) {
             $layout = (string) $request->query('layout');
@@ -33,6 +34,7 @@ class DashboardController extends Controller
             'managedOnly' => $managedOnly,
             'canFilterManagedSchools' => $request->user()?->managesSchools() ?? false,
             'dashboardLayout' => $layout,
+            'accessSummary' => $access->for($request->user()),
         ]);
     }
 

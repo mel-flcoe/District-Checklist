@@ -5,7 +5,9 @@
 @section('content')
     @include('admin.partials.nav')
 
-    <h1 style="margin-top:0;font-size:1.75rem;letter-spacing:-0.02em;">District Manager dashboard</h1>
+    @include('partials.district-program-overview', ['accessSummary' => $accessSummary])
+
+    <h2 style="margin-top:0;font-size:1.35rem;letter-spacing:-0.02em;">District Manager dashboard</h2>
     <p class="muted" style="max-width:42rem;line-height:1.5;">
         Each school {{ $dashboardLayout === 'rows' ? 'row' : 'tile' }} shows open tasks due within 7 days and past due.
         Items turn <strong>red</strong> when any task is past due; otherwise <strong>green</strong>.
