@@ -201,7 +201,9 @@ class DigestAssembler
 
     private function skipReasonWhenNoLines(User $user, CarbonInterface $today): string
     {
-        $openOwn = $this->tasks->myCompletableTasks($user);
+        $openOwn = $this->mayReceiveOwnTaskDigest($user)
+            ? $this->tasks->myCompletableTasks($user)
+            : collect();
         $hasOwnOutsideWindow = $openOwn->contains(
             fn (TaskInstance $task) => $task->due_date
                 && ! $this->eligibility->isEligible($task->due_date, $today),
@@ -215,7 +217,7 @@ class DigestAssembler
             return DigestSkipReason::DUE_DATE_OUTSIDE_WINDOW;
         }
 
-        if ($this->hasRoleOrSchoolMismatch($user)) {
+        if ($this->mayReceiveOwnTaskDigest($user) && $this->hasRoleOrSchoolMismatch($user)) {
             return DigestSkipReason::ROLE_OR_SCHOOL_MISMATCH;
         }
 
@@ -224,23 +226,28 @@ class DigestAssembler
 
     private function hasSchoolStatusOutsideWindow(User $user, CarbonInterface $today): bool
     {
-        $caps = $this->authorization->capabilities($user);
-        if (! $caps['can_view_school_status'] && ! $user->seesAllSchools()) {
+        return $this->tasks->digestSchoolStatusOpenTasks($user)
+            ->contains(function (TaskInstance $instance) use ($today) {
+                return $instance->due_date && ! $this->eligibility->isEligible($instance->due_date, $today);
+            });
+    }
+
+    /**
+     * Own-task digest lines go to school staff, and to a District Manager
+     * only when that manager is assigned to at least one school.
+     * District View and District Admin do not receive own-task digests.
+     */
+    private function mayReceiveOwnTaskDigest(User $user): bool
+    {
+        if ($user->is_district_manager) {
+            return $user->managesSchools();
+        }
+
+        if ($user->is_district_admin || $user->is_district_view) {
             return false;
         }
 
-        return $this->tasks->schoolStatusTasks($user)
-            ->contains(function (TaskInstance $instance) use ($user, $today) {
-                if ($instance->instance_status !== 'open') {
-                    return false;
-                }
-
-                if (! $instance->due_date || $this->eligibility->isEligible($instance->due_date, $today)) {
-                    return false;
-                }
-
-                return ! $this->authorization->canCompleteInstance($user, $instance);
-            });
+        return true;
     }
 
     private function hasRoleOrSchoolMismatch(User $user): bool
@@ -288,6 +295,10 @@ class DigestAssembler
      */
     private function eligibleOwnTasks(User $user, CarbonInterface $today): array
     {
+        if (! $this->mayReceiveOwnTaskDigest($user)) {
+            return [];
+        }
+
         $openTasks = $this->tasks->myCompletableTasks($user);
         $openTasks->each->loadMissing(['school', 'targetRole', 'definition']);
         if ($openTasks->isEmpty()) {

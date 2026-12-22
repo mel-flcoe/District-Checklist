@@ -23,7 +23,7 @@ District Admins manage schools, users, roles, assignments, branding, and the dai
 - **Admin dashboard** — District Admin and District View land on a dashboard of school tiles for tasks due within seven days and past due.
 - **Schools, users, roles, and assignments** — Maintain schools (optional manager), users, roles, and who holds which role at which school. Inactive rows can be hidden by default.
 - **District and school tasks** — Create and assign district-wide or school-scoped tasks, with CSV import where supported.
-- **Daily HTML reminder email** — Once a day, each user with qualifying work gets one email for tasks past due or due within seven days. Past-due lines show a warning icon and a red due date. Users with school status access also see other open school tasks. Subject uses school code(s) and the person’s display name; past-due emails CC the school manager when one is set. Admins edit the intro and send time on Settings.
+- **Daily HTML reminder email** — Once a day, school staff with qualifying assigned work get one email for tasks past due or due within seven days. Past-due lines show a warning icon and a red due date. Users with an active school-scoped role that can view school status also see other open tasks at their assigned school(s). District View and District Admin do not receive daily digests from district-wide visibility. A District Manager receives a daily digest only when they manage at least one school. Managing a school does not add school-status lines to that digest; past-due emails CC the school manager when one is set, and only when the notice includes a past-due item. Subject uses school code(s) and the person’s display name. Admins edit the intro and send time on Settings.
 - **Settings and branding** — Organization name, logo and favicon upload, digest intro (HTML editor), and digest send time and time zone.
 - **Print and review** — School view and print pages list open past-due and upcoming tasks by due date, with the same past-due styling.
 - **SharePoint embed** — An SPFx web part can call the app API to show the signed-in user’s tasks in SharePoint.
@@ -33,10 +33,11 @@ District Admins manage schools, users, roles, assignments, branding, and the dai
 | Role | What they do |
 | --- | --- |
 | All signed-in users | My tasks; complete assigned work |
-| School status roles | School status views; digest may include other school tasks |
-| School managers | Optionally filter school lists to schools they manage; CC on past-due digests |
-| District View | Read-only admin screens and dashboard |
-| District Admin | Full admin: schools, users, roles, assignments, settings, imports |
+| School status roles | School status views; digest may include other school tasks at assigned schools |
+| School managers | Optionally filter school lists to schools they manage; CC on past-due digests only |
+| District Manager | Day-to-day admin; daily digest only when they manage at least one school |
+| District View | Read-only admin screens and dashboard; no daily digest from district visibility |
+| District Admin | Full admin: schools, users, roles, assignments, settings, imports; no daily digest from district visibility |
 
 ## Getting started
 
